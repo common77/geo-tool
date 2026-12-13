@@ -20,6 +20,7 @@ header h1{font-size:17px;margin:0;font-weight:600}
 .reqbar .ri.na:hover{background:none}
 .tabs button .bd{font-size:10px;margin-left:4px;padding:0 4px;border-radius:3px;background:#147a3d;color:#fff;font-weight:400}
 .tabs button .bd.c{background:#a15c07}
+.tabs button .bd.d{background:#3b6ea8}
 @media print{.reqbar{display:none}}
 .tabs button{background:transparent;border:1px solid #5a7898;color:#dfe8f2;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:14px}
 .tabs button.on{background:#fff;color:#17324f;border-color:#fff;font-weight:600}
@@ -1442,7 +1443,11 @@ const REQ_ITEMS=[
 function buildReqBar(){
   const it=x=>`<span class="ri ${x[0]==='must'?'must':x[0]==='na'?'na':''}" ${x[1]?`onclick="showTab('${x[1]}')" title="切換到此分頁"`:''}>${x[2]}${x[3]?'（'+x[3]+'）':''}</span>`;
   if($('reqbar')) $('reqbar').innerHTML=`<b>本案必要分析：</b>一律 → ${REQ_ITEMS.filter(x=>x[0]==='must').map(it).join('、')}　｜　<b>看條件 →</b> ${REQ_ITEMS.filter(x=>x[0]!=='must').map(it).join('、')}　<span class="hint" style="cursor:pointer" onclick="showTab('OV')">（詳見「總覽」分頁）</span>`;
-  REQ_ITEMS.forEach(x=>{ if(!x[1]) return; const b=$('tab'+x[1]); if(b&&!b.querySelector('.bd')) b.insertAdjacentHTML('beforeend',`<span class="bd ${x[0]==='must'?'':'c'}">${x[0]==='must'?'一律':'條件'}</span>`); });
+  const tabs=document.querySelector('.tabs');
+  ['OV','SF','ST','PL','EP','BW','UP','BY','LQ','SC'].forEach(id=>{ const t=$('tab'+id); if(!t) return; tabs.appendChild(t);
+    const a=APPLIC[id]; if(!a||t.querySelector('.bd')) return;
+    const must=a[0].startsWith('一律'), lab= a[0].includes('採樁')?'一律（採樁時）':a[0].startsWith('一律')?'一律':a[0];
+    t.insertAdjacentHTML('beforeend',`<span class="bd ${must?'':a[0]==='設計需要'?'d':'c'}" title="${a[0]}">${lab}</span>`); });
 }
 const APPLIC_NOTE='條文係整理自法規轉載資料與規範 PDF，引用前請再對照原文。';
 function applicHTML(id){ const a=APPLIC[id]; if(!a) return ''; const cls=a[0].startsWith('一律')?'ok':'na';
