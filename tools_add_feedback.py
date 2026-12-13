@@ -76,6 +76,15 @@ snip = f'''<!-- feedback-btn:start -->
 </script>
 <!-- feedback-btn:end -->
 '''
+import os
+if os.path.basename(path) != "index.html":
+    snip = snip.replace("<!-- feedback-btn:end -->", """<a id="home-btn" href="./" title="回到地質工具箱首頁">⌂ 回主頁</a>
+<style>
+#home-btn{position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;border-radius:999px;background:#fff;color:#3d6b4f;border:1px solid #3d6b4f;font:14px/1.2 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.2);opacity:.9}
+#home-btn:hover{opacity:1;background:#3d6b4f;color:#fff}
+@media print{#home-btn{display:none!important}}
+</style>
+<!-- feedback-btn:end -->""")
 t = open(path, encoding="utf-8").read()
 t = re.sub(r"<!-- feedback-btn:start -->.*?<!-- feedback-btn:end -->\n?", "", t, flags=re.S)
 i = t.rfind("</body>")
