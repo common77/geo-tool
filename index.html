@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地質工具箱</title>
+<style>
+  :root{--bg:#f6f5f1;--card:#fff;--ink:#1f2a2e;--sub:#5b6b70;--accent:#3d6b4f;--line:#e3e0d8}
+  @media (prefers-color-scheme: dark){:root{--bg:#161a1b;--card:#20262a;--ink:#e8ecec;--sub:#9aa8ab;--accent:#7fb592;--line:#2f383b}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  main{max-width:760px;margin:0 auto;padding:48px 20px 64px}
+  h1{font-size:1.8rem;margin:0 0 6px}
+  .lead{color:var(--sub);margin:0 0 32px}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+  a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .card h2{font-size:1.15rem;margin:0 0 8px;color:var(--accent)}
+  .card p{margin:0;color:var(--sub);font-size:.95rem}
+  footer{margin-top:40px;font-size:.85rem;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+  <h1>地質工具箱</h1>
+  <p class="lead">邊坡監測與地質調查常用的小工具，直接在瀏覽器執行，輸入的資料只留在你自己的電腦，不會上傳。</p>
+  <div class="grid">
+    <a class="card" href="section-column.html">
+      <h2>地質剖面與柱狀圖</h2>
+      <p>匯入 DEM 與鑽孔地層表，產生地質剖面底圖與各孔地層柱狀圖，可輸出 PNG／SVG。</p>
+    </a>
+    <a class="card" href="geo-calc.html">
+      <h2>大地工程計算工具</h2>
+      <p>淺基礎承載力、上舉及砂湧檢核等計算，附公式與參數說明。</p>
+    </a>
+  </div>
+  <footer>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。</footer>
+</main>
+</body>
+</html>

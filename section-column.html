@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地質剖面與柱狀圖產生器</title>
+<style>
+:root{--paper:#f5f2ea;--card:#fffdf8;--ink:#22302b;--mute:#6b7468;--line:#ddd6c6;--forest:#24453a;--forest2:#2f5a4b;--ochre:#c27c2c;--ochre2:#f6ead8;--ok:#2d7a46;--okbg:#e5f2e8;--ng:#b42318;--ngbg:#fdecea;--warn:#8a5a0b;--warnbg:#fbf0d9}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:14px}
+header{position:sticky;top:0;z-index:10;background:var(--forest);color:#fff;padding:0 18px;height:58px;display:flex;align-items:center;gap:14px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='58'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07'%3E%3Cpath d='M0 40 C60 10 120 60 240 25'/%3E%3Cpath d='M0 50 C70 22 130 70 240 37'/%3E%3Cpath d='M0 30 C50 0 110 50 240 13'/%3E%3C/g%3E%3C/svg%3E");box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.logo{width:34px;height:34px;flex:none}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:1px}
+header .sub{font-size:12px;color:#b9cfc4}
+.tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;padding:6px 12px;border-radius:18px;cursor:pointer;font-size:13px;font-family:inherit}
+.tools button:hover{background:rgba(255,255,255,.12)}
+.tools button.pri{background:var(--ochre);border-color:var(--ochre)}
+.tools button.pri:hover{background:#d38d3b}
+.btn{background:var(--forest2);border:0;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn:hover{background:#3b6d5c}
+.btn.pri{background:var(--ochre)}.btn.pri:hover{background:#d38d3b}
+.btn.light{background:#fff;color:var(--forest2);border:1px solid #b9c9bf}
+.btn.light:hover{background:#eef4f0}
+.btn.on{background:#c0392b;color:#fff;border-color:#c0392b}
+main{display:grid;grid-template-columns:minmax(440px,540px) 1fr;gap:16px;padding:16px;align-items:start}
+@media(max-width:1100px){main{grid-template-columns:1fr}}
+.inp{position:sticky;top:74px;max-height:calc(100vh - 90px);overflow:auto;padding-right:4px}
+@media(max-width:1100px){.inp{position:static;max-height:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(60,50,30,.05)}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--forest);display:flex;align-items:center;gap:8px}
+.card h2 .no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--forest);color:#fff;font-size:13px;flex:none}
+.card h2 .no.done{background:var(--ok)}
+.card h2 .r{margin-left:auto;display:flex;gap:5px}
+.row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:6px;margin:5px 0}
+.row label{color:#3f4a44}
+input[type=number],input[type=text],select,textarea{padding:4px 6px;border:1px solid #cfc7b5;border-radius:5px;font-size:13px;font-family:inherit;background:#fff}
+input[type=number]{text-align:right}
+input:focus,select:focus,textarea:focus{outline:2px solid #e9c48f;border-color:var(--ochre)}
+.unit{color:var(--mute);font-size:12px;margin-left:4px}
+.inl{display:flex;align-items:center;gap:4px}
+table.grid{border-collapse:collapse;width:100%;font-size:12.5px}
+table.grid th,table.grid td{border:1px solid var(--line);padding:2px 3px;text-align:center}
+table.grid th{background:#efe9dc;font-weight:600;color:#3f4a44}
+table.grid input{width:100%;min-width:40px;padding:2px 4px;font-size:12.5px;border-color:#e3dccd}
+table.grid tr.sel td{background:var(--ochre2)}
+table.grid td.x{width:22px;color:#b42318;cursor:pointer;font-weight:700}
+.scroll{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.scroll table.grid th{position:sticky;top:0;z-index:1}
+.hint{color:var(--mute);font-size:12px;line-height:1.6;margin:6px 0}
+.warn{margin:4px 0;padding:6px 10px;background:var(--warnbg);color:var(--warn);border-radius:6px;font-size:12.5px;border-left:3px solid #d9a441}
+.err{margin:4px 0;padding:6px 10px;background:var(--ngbg);color:var(--ng);border-radius:6px;font-size:12.5px;border-left:3px solid var(--ng)}
+.okmsg{margin:4px 0;padding:6px 10px;background:var(--okbg);color:var(--ok);border-radius:6px;font-size:12.5px;border-left:3px solid var(--ok)}
+.drop{border:2px dashed #c9bfa8;border-radius:10px;padding:14px;text-align:center;color:var(--mute);cursor:pointer;background:#fbf8f1}
+.drop:hover,.drop.over{border-color:var(--ochre);background:var(--ochre2);color:var(--ink)}
+.out{min-width:0}
+.summary{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;border-top:3px solid var(--ochre)}
+.kpi .k{color:var(--mute);font-size:12px}
+.kpi .v{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--forest)}
+.kpi .s{font-size:12px;margin-top:2px;color:var(--mute)}
+#profBox.real{overflow:auto;max-height:75vh}#profBox.real .diag{width:auto;max-width:none}
+#projBox td:first-child{white-space:nowrap}
+.diag{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;display:block}
+.twocol{display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,1fr);gap:12px}
+@media(max-width:1500px){.twocol{grid-template-columns:1fr}}
+#planSvg{cursor:crosshair;max-width:640px}
+.colors{display:flex;flex-wrap:wrap;gap:6px 14px}
+.colors label{display:flex;align-items:center;gap:5px;font-size:13px}
+.colors input[type=color]{width:34px;height:24px;padding:0;border:1px solid #cfc7b5;border-radius:4px}
+textarea{width:100%;height:90px;font-family:Consolas,monospace;font-size:12px}
+details summary{cursor:pointer;color:var(--forest2);font-size:13px;margin:4px 0}
+code{background:#efe9dc;padding:0 4px;border-radius:3px}
+.hide{display:none!important}
+svg text{font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.ltabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px;position:sticky;top:0;z-index:5}
+.ltabs button{flex:1;padding:7px 8px;border:0;background:transparent;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13.5px;color:var(--forest2);white-space:nowrap}
+.ltabs button.on{background:var(--forest);color:#fff}
+.edtools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:10px}
+.edtools button{padding:5px 12px;border:1px solid #b9c9bf;background:#fff;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px;color:var(--forest2)}
+.edtools button.on{background:var(--forest);color:#fff;border-color:var(--forest)}
+.edtools .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.btn.on{background:#c0392b;color:#fff}
+.lrow{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;margin-bottom:4px;cursor:pointer;background:#fff;font-size:13px}
+.lrow.sel{border-color:var(--ochre);background:var(--ochre2)}
+.lrow .n{margin-left:auto;color:var(--mute);font-size:12px}
+.lsw{width:26px;height:14px;display:inline-block;flex:none}
+.edcard{padding:10px 12px}
+.pager{display:flex;gap:4px;justify-content:center;margin-bottom:8px}.pager button{padding:4px 12px;border:1px solid #b9c9bf;background:#fff;border-radius:14px;cursor:pointer;font-family:inherit}.pager button.on{background:var(--forest);color:#fff}
+.edgrid{display:grid;grid-template-columns:260px 1fr;gap:12px}
+@media(max-width:1300px){.edgrid{grid-template-columns:1fr}}
+.edcanvas{height:calc(100vh - 230px);min-height:420px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none;background:#fbfaf6;user-select:none}
+.edfoot{display:flex;gap:16px;align-items:center;font-size:12.5px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
+.edfoot #edXY{font-family:Consolas,monospace;color:var(--forest);min-width:230px}
+.edtools label.inl{font-size:13px;color:#3f4a44;gap:4px}
+.tabs button{flex:none;padding:8px 18px;border:1px solid var(--line);background:var(--card);border-radius:20px;cursor:pointer;font-family:inherit;font-size:14px;color:var(--forest2)}
+.tabs button.on{background:var(--forest);color:#fff;border-color:var(--forest)}
+.pv{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;text-align:center}
+.pv svg{max-width:100%;height:auto;max-height:78vh}
+.pv.real svg{max-width:none;max-height:none}
+.chk{display:flex;flex-wrap:wrap;gap:4px 12px}
+.chk label{display:flex;align-items:center;gap:3px;font-size:13px}
+.leg{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.leg:first-child{border-top:0}
+.leg .sw{width:58px;height:42px;border:1px solid #555;border-radius:3px;background:#fff}
+.leg .f{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12.5px}
+.leg .f input[type=text]{width:110px}
+.leg .f select{max-width:200px}
+.leg .f input[type=color]{width:30px;height:22px;padding:0;border:1px solid #cfc7b5;border-radius:4px}
+.leg .f input[type=number]{width:52px}
+.leg .code{font-weight:700;color:var(--forest);min-width:50px}
+.leg .unused{color:var(--mute);font-size:11.5px}
+@media print{header,.inp,.noprint{display:none!important}body{background:#fff}main{display:block;padding:0}.card{border:0;padding:0;box-shadow:none}}
+#combo{position:fixed;z-index:999;background:#fff;border:1px solid #b9ae95;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-height:280px;overflow:auto;min-width:220px;font-size:13px;display:none}
+#combo div.o{padding:4px 8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+#combo div.o small{color:#8a8170}
+#combo div.o.on,#combo div.o:hover{background:#f3e3bf}
+#combo div.sep{padding:3px 8px;font-size:11.5px;color:#fff;background:#8a7a5c;position:sticky;top:0}
+.qrate{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;gap:4px 6px;align-items:center;font-size:12.5px;margin-bottom:6px}
+.qrate input,.qrate select{width:100%;padding:2px 4px}
+#qRateVals{width:100%;min-height:54px;font-family:inherit}
+table.grid tr.vrow input,table.grid tr.vrow select{background:#fbf8f1;border-style:dashed}
+table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
+</style>
+</head>
+<body><div id="combo"></div>
+<header>
+  <svg class="logo" viewBox="0 0 34 34"><rect width="34" height="34" rx="7" fill="#c27c2c"/><path d="M3 15 L11 9 L18 13 L24 7 L31 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><rect x="3" y="17" width="28" height="4" fill="#f6ead8"/><rect x="3" y="21" width="28" height="4" fill="#e3c38f"/><rect x="3" y="25" width="28" height="5" fill="#9db3c7"/><line x1="18" y1="13" x2="18" y2="30" stroke="#22302b" stroke-width="2"/></svg>
+  <div><h1>地質剖面與柱狀圖產生器</h1><div class="sub">DEM ＋ 剖面線 ＋ 鑽孔 → 剖面底圖、Grapher 資料、每孔地層柱狀圖（共用地層圖例）</div></div>
+  <div class="tools">
+    <button onclick="loadExample()">載入範例</button>
+    <button onclick="newFile()">清空</button>
+    <button onclick="document.getElementById('fileIn').click()">開啟專案</button>
+    <button class="pri" onclick="saveFile()">儲存專案</button>
+    <input type="file" id="fileIn" accept=".json" class="hide" onchange="openFile(this)">
+  </div>
+</header>
+
+<main>
+ <div class="inp">
+  <div class="ltabs"><button data-t="base" onclick="showLeft('base')">基本資料</button><button data-t="bore" onclick="showLeft('bore')">鑽孔</button><button data-t="legend" onclick="showLeft('legend')">地層／位態</button><button data-t="sec" onclick="showLeft('sec')">剖面設定</button><button data-t="col" onclick="showLeft('col')">柱狀圖</button></div>
+  <!-- DEM -->
+  <div class="card" data-g="base">
+   <h2><span class="no" id="no1">1</span>DEM 數值地形</h2>
+   <div class="drop" id="demDrop" onclick="document.getElementById('demIn').click()">點這裡選擇 DEM 檔，或把 .tif／.asc 拖進來</div>
+   <input type="file" id="demIn" accept=".tif,.tiff,.asc,.txt" class="hide" onchange="openDem(this)">
+   <div id="demInfo" class="hint">支援 GeoTIFF（.tif，未壓縮／LZW／Deflate、條帶或分塊）與 ESRI ASCII Grid（.asc），座標需為 TWD97 TM2（EPSG:3826）。也可以直接把檔案拖進這個視窗。<b>可省略</b>：沒有 DEM 時，剖面地表直接用各孔孔口高程連線，剖面線留空會自動穿過距離最遠的兩孔。</div>
+  </div>
+
+  <!-- 剖面 -->
+  <div class="card" data-g="base">
+   <h2><span class="no" id="no2">2</span>剖面線<span class="r"><button class="btn light" onclick="addSection()">＋新增剖面</button></span></h2>
+   <div class="scroll" style="max-height:200px"><table class="grid" id="secTbl"></table></div>
+   <div class="hint">點一列切換要看的剖面。起終點可以直接在右邊「平面位置圖」上點選。投影範圍＝鑽孔離剖面線多遠以內才投影上來。</div>
+  </div>
+
+  <!-- 鑽孔 -->
+  <div class="card" data-g="bore">
+   <h2><span class="no" id="no3">3</span>鑽孔位置<span class="r">
+     <button class="btn light" onclick="importCsv('holes')">匯入 CSV</button>
+     <button class="btn light" onclick="addRow('holes')">＋列</button></span></h2>
+   <div class="scroll"><table class="grid" id="holeTbl"></table></div>
+   <details><summary>從 Excel 貼上（整塊複製，含或不含標題列）</summary>
+     <textarea id="pasteHoles" placeholder="孔號	X	Y	孔口高程	孔深	地下水位深度"></textarea>
+     <button class="btn light" onclick="pasteRows('holes')">取代為貼上的內容</button>
+   </details>
+   <div class="hint">孔口高程留空＝從 DEM 取孔位高程；孔深留空＝用地層表最深的底深；地下水位深度自孔口往下算（m）。</div>
+  </div>
+
+  <div class="card" data-g="bore">
+   <h2><span class="no" id="no4">4</span>鑽孔地層<span class="r">
+     <button class="btn light" onclick="importCsv('layers')">匯入 CSV</button>
+     <button class="btn light" onclick="addRow('layers')">＋列</button></span></h2>
+   <div class="scroll"><table class="grid" id="layTbl"></table></div>
+   <details><summary>從 Excel 貼上</summary>
+     <textarea id="pasteLayers" placeholder="孔號	頂深	底深	地層	描述"></textarea>
+     <button class="btn light" onclick="pasteRows('layers')">取代為貼上的內容</button>
+   </details>
+   <div class="hint">一層一列，深度自孔口往下（m）。同名的地層同一個顏色，也會是 Grapher 裡同一條線，名稱請統一。</div>
+   <input type="file" id="csvIn" accept=".csv,.txt" class="hide" onchange="readCsvFile(this)">
+  </div>
+
+  <div class="card" data-g="bore">
+   <h2><span class="no" style="background:#8a7a5c">＋</span>柱狀圖標線（開挖面、支撐、滑動面…）<span class="r">
+     <button class="btn light" onclick="importCsv('marks')">匯入 CSV</button>
+     <button class="btn light" onclick="addMark()">＋列</button></span></h2>
+   <div class="scroll" style="max-height:160px"><table class="grid" id="markTbl"></table></div>
+   <details><summary>從 Excel 貼上</summary>
+     <textarea id="pasteMarks" placeholder="孔號	深度	名稱	顏色	線型"></textarea>
+     <button class="btn light" onclick="pasteRows('marks')">取代為貼上的內容</button>
+   </details>
+   <div class="hint">只畫在柱狀圖上，可省略。線型：實線、虛線、點線、色帶（支撐）、水位（▽）。孔號填 * ＝每孔都畫。鑽孔表的地下水位深度會自動畫成 ▽（可在柱狀圖設定關掉）。</div>
+  </div>
+
+  <div class="card" data-g="bore">
+   <h2><span class="no" style="background:#8a7a5c">＋</span>SPT-N／RQD（柱狀圖用，可省略）<span class="r">
+     <button class="btn light" onclick="importCsv('tests')">匯入 CSV</button>
+     <button class="btn light" onclick="addTest()">＋列</button></span></h2>
+   <div class="scroll" style="max-height:200px"><table class="grid" id="testTbl"></table></div>
+   <details><summary>從 Excel 貼上</summary>
+     <textarea id="pasteTests" placeholder="孔號	試樣名稱	深度自	深度至	N值	RQD"></textarea>
+     <button class="btn light" onclick="pasteRows('tests')">取代為貼上的內容</button>
+   </details>
+   <div class="hint">一個試樣一列：試樣名稱（如 S-1、SS-1）、貫入深度自～至（m）、N 值、RQD（%）。取樣率請填在下一張表（每 1 m 一筆）。N 值可填 50/12cm 或 >50（貫入拒絕，圖上畫在 50 並標註）。岩心段只填 RQD 也可以。在「柱狀圖」分頁勾選要不要顯示。</div>
+  </div>
+
+  <div class="card" data-g="bore">
+   <h2><span class="no" style="background:#8a7a5c">＋</span>取樣率（每 1 m 一筆，可省略）<span class="r">
+     <button class="btn light" onclick="importCsv('rates')">匯入 CSV</button>
+</span></h2>
+   <div class="qrate" style="grid-template-columns:auto 1fr auto">
+     <span>孔號</span><input id="qRateHole" list="holeDL" autocomplete="off" placeholder="選或打孔號" oninput="renderRates()">
+     <span class="hint" id="qRateInfo" style="margin:0"></span>
+   </div>
+   <datalist id="holeDL"></datalist>
+   <div class="scroll" style="max-height:320px"><table class="grid" id="rateTbl"></table></div>
+   <details style="margin-top:6px"><summary>一次打一串數字（選用）</summary>
+     <textarea id="qRateVals" placeholder="從第一個空格開始，依深度順序往下填。例：60 75 80 85 90*3 100*&#10;90*3＝連續 3 個 90；100*＝一路填 100 到孔底" oninput="qRatePreview()"></textarea>
+     <div style="display:flex;gap:6px;align-items:center;margin:4px 0"><button class="btn light" onclick="qRateApply()">填入表格</button><span class="hint" id="qRateMsg" style="margin:0"></span></div>
+   </details>
+   <details><summary>從 Excel 貼上</summary>
+     <textarea id="pasteRates" placeholder="孔號	深度自	深度至	取樣率"></textarea>
+     <button class="btn light" onclick="pasteRows('rates')">取代為貼上的內容</button>
+   </details>
+   <div class="hint">選好孔號，表格會自動列出 0 m 到孔底每 1 m 一格，直接在「取樣率」欄打數字，按 Enter 跳下一格。孔深以「鑽孔位置」的孔深或地層表最深的底深為準。柱狀圖上是試驗欄的第一欄。</div>
+  </div>
+
+  <div class="card" data-g="legend">
+   <h2><span class="no" style="background:#8a7a5c">＋</span>地層圖例（剖面、柱狀圖共用）<span class="r">
+     <button class="btn light" onclick="document.getElementById('legIn').click()">匯入圖例</button>
+     <button class="btn light" onclick="dlLegendJson()">匯出圖例</button></span></h2>
+   <input type="file" id="legIn" accept=".json" class="hide" onchange="openLegend(this)">
+   <input type="file" id="imgIn" accept="image/*" class="hide" onchange="readPatternImage(this)">
+   <div id="legBox" style="max-height:420px;overflow:auto"></div>
+   <div class="hint">依地層名稱或描述自動套用<b>地調所（2008）工程地質探勘資料庫地層圖元</b>（140 種），例如 崩積層→崩積物、風化砂岩→砂岩、SS→砂岩。不對就從下拉選單改；底色可上色（剖面圖用彩色比較好讀），也可上傳自己的花紋圖。改一次，剖面與柱狀圖同步。</div>
+  </div>
+
+  <div class="card" data-g="legend">
+   <h2><span class="no" style="background:#8a7a5c">＋</span>地層位態（自動連線用）</h2>
+   <div class="scroll" style="max-height:260px"><table class="grid" id="attTbl"></table></div>
+   <div class="hint"><b>怎麼填</b>：每個地層填它「頂面」的位態。<br>
+   ・<b>走向</b>：<code>N30E</code>、<code>N30°W</code>、<code>S45E</code> 都可以，也可以直接填方位角（如 <code>30</code>）。<br>
+   ・<b>傾角</b>：角度加傾斜方向，如 <code>20SE</code>、<code>35°NW</code>。只填數字（如 <code>20</code>）就照右手定則，傾向＝走向＋90°。<br>
+   ・也可以在走向欄一次打完 <code>N30E/20SE</code>，傾角欄留空。<br>
+   程式會換算成本剖面的視傾角（右欄），用來把地層界線從最外側鑽孔延伸到剖面兩端；沒填就平行地表延伸。孔與孔之間一律照鑽孔深度連線。</div>
+  </div>
+
+  <!-- 設定 -->
+  <div class="card" data-g="sec">
+   <h2><span class="no" id="no5">5</span>繪圖設定</h2>
+   <div class="row"><label>水平比例尺</label><div class="inl">1 : <input type="number" id="c_scale" style="width:90px" step="100"><span class="unit">留空＝固定寬度</span></div></div>
+   <div class="row"><label>剖面寬度（無比例尺時）</label><div class="inl"><input type="number" id="c_width" style="width:90px"><span class="unit">cm</span></div></div>
+   <div class="row"><label>取樣間距</label><div class="inl"><input type="number" id="c_step" style="width:90px" step="0.5"><span class="unit">m，留空＝DEM 網格一半</span></div></div>
+   <div class="row"><label>孔口高程</label><select id="c_collar"><option value="鑽孔表">用鑽孔表的實測孔口高程</option><option value="貼齊地形">貼齊剖面線上的地形</option></select></div>
+   <div class="row"><label>端點容許</label><div class="inl"><input type="number" id="c_endtol" style="width:90px"><span class="unit">m，投影落在端點外多少以內仍收</span></div></div>
+   <div class="row"><label>鑽孔柱寬</label><div class="inl"><input type="number" id="c_colw" style="width:90px"><span class="unit">m，留空＝剖面長 1.2%</span></div></div>
+   <div class="row"><label>字級</label><div class="inl"><input type="number" id="c_fs" style="width:90px"><span class="unit">pt</span></div></div>
+   <div class="row"><label>平面位置圖</label><label class="inl"><input type="checkbox" id="c_map"> 放在剖面圖右側</label></div>
+   <div class="row"><label>垂直誇大（目前剖面）</label><div class="inl"><input type="number" id="c_ve" style="width:90px" step="0.5" min="0.1"><span class="unit">倍</span><span class="unit" id="c_vscale"></span></div></div>
+   <div class="row"><label>高程範圍</label><div class="inl"><input type="number" id="c_zmin" style="width:80px" placeholder="自動">～<input type="number" id="c_zmax" style="width:80px" placeholder="自動"><span class="unit">m</span></div></div>
+   <div class="row"><label>顯示</label><div class="chk">
+     <label><input type="checkbox" id="c_fill"> 地層填色（花紋）</label><label><input type="checkbox" id="c_line"> 地層界線</label>
+     <label><input type="checkbox" id="c_wlline"> 地下水位線</label><label><input type="checkbox" id="c_grid"> 格線</label>
+     <label><input type="checkbox" id="c_rot"> 花紋順視傾角旋轉</label><label><input type="checkbox" id="c_nox"> 界線不得超出上層</label></div></div>
+   <div class="row"><label>座標匯出簡化</label><div class="inl"><input type="number" id="c_ssatol" style="width:80px" step="0.05"><span class="unit">m，地表線點太多時合併（0＝不簡化）</span></div></div>
+  </div>
+
+  <div class="card" data-g="col">
+   <h2><span class="no" style="background:#8a7a5c">＋</span>柱狀圖設定</h2>
+   <div class="row"><label>深度比例尺</label><div class="inl"><select id="k_scale"><option value="1:100">1:100（1 m＝1 cm，依規定）</option><option value="自訂">自訂高度</option></select></div></div>
+   <div class="row"><label>每頁深度</label><div class="inl"><input type="number" id="k_page" style="width:80px" step="1"><span class="unit">m（1:100 時，超過自動分頁；20 m＝圖高 20 cm）</span></div></div>
+   <div class="row"><label>柱狀圖高度</label><div class="inl"><input type="number" id="k_h" style="width:80px" step="0.1"><span class="unit">cm（只有「自訂高度」時用，對齊傾斜管曲線圖）</span></div></div>
+   <div class="row"><label>繪圖深度</label><div class="inl"><input type="number" id="k_bot" style="width:80px" step="0.5"><span class="unit">m，留空＝各孔孔深（柱狀圖頁可逐孔設）</span></div></div>
+   <div class="row"><label>柱寬／說明欄寬</label><div class="inl"><input type="number" id="k_colw" style="width:64px" step="0.1">／<input type="number" id="k_descw" style="width:64px" step="0.1"><span class="unit">cm，說明欄 0＝不要</span></div></div>
+   <div class="row"><label>刻度間距／字級</label><div class="inl"><input type="number" id="k_tick" style="width:64px" step="0.5"><span class="unit">m</span>／<input type="number" id="k_fs" style="width:64px" step="0.5"><span class="unit">pt</span></div></div>
+   <div class="row"><label>PNG 解析度</label><div class="inl"><input type="number" id="k_dpi" style="width:80px" step="50"><span class="unit">dpi</span></div></div>
+   <div class="row"><label>標題</label><input type="text" id="k_title" placeholder="{孔號} 地層柱狀圖（留空＝不要標題）"></div>
+   <div class="row"><label>顯示</label><div class="chk">
+     <label><input type="checkbox" id="k_axis"> 深度刻度</label><label><input type="checkbox" id="k_head"> 表頭</label>
+     <label><input type="checkbox" id="k_code"> 柱內代號</label><label><input type="checkbox" id="k_rng"> 說明加深度區間</label>
+     <label><input type="checkbox" id="k_bd"> 界線深度</label><label><input type="checkbox" id="k_leg"> 下方圖例</label>
+     <label><input type="checkbox" id="k_wl"> 鑽孔表水位</label><label><input type="checkbox" id="k_frame"> 外框</label></div></div>
+   <div class="row"><label>試驗欄</label><div class="chk">
+     <label><input type="checkbox" id="k_rate"> 取樣率</label><label><input type="checkbox" id="k_smp"> 試樣（名稱、貫入深度自～至）</label><label><input type="checkbox" id="k_spt"> SPT-N</label><label><input type="checkbox" id="k_rqd"> RQD</label>
+     <span class="unit">欄寬</span><input type="number" id="k_tw" style="width:56px" step="0.1"><span class="unit">cm</span></div></div>
+   <div class="hint">比例尺依《地質敏感區基地地質調查及地質安全評估作業準則》：地質鑽探岩心柱狀圖比例尺不得小於 1/100，所以預設 1:100（PNG 寫入 dpi，插進 Word 就是實際公分）。要跟傾斜管曲線圖並排時，改「自訂高度」，關掉標題、表頭、說明欄，高度設成曲線圖繪圖區高、繪圖深度＝管深。</div>
+  </div>
+ </div>
+
+ <!-- 輸出 -->
+ <div class="out">
+  <div class="tabs noprint"><button id="tabBtnSec" class="on" onclick="showTab('sec')">剖面圖</button><button id="tabBtnEdit" onclick="showTab('edit')">界線編輯</button><button id="tabBtnCol" onclick="showTab('col')">地層柱狀圖</button></div>
+  <div id="tabEdit" class="hide">
+   <div class="card edcard">
+    <div class="edtools" id="edTools">
+      <button data-m="drag" class="on" onclick="setEdMode('drag')">✥ 拖曳</button><button data-m="add" onclick="setEdMode('add')">＋ 加點</button><button data-m="del" onclick="setEdMode('del')">－ 刪點</button>
+      <span class="sep"></span>
+      <label class="inl">格點 <input type="number" id="edGrid" value="0.5" step="0.1" min="0" style="width:64px"> m</label>
+      <label class="inl"><input type="checkbox" id="edEq" onchange="ED.eq=this.checked;edFull();edRender()"> 等比例</label>
+      <button onclick="edFull();edRender()">全圖</button>
+      <span class="sep"></span>
+      <button onclick="addLine()">＋ 新增界線</button><button onclick="delLine()">刪除這條</button><button onclick="resetLines()">依鑽孔重新連線</button>
+      <span class="sep"></span>
+      <button onclick="copyCoord()">複製座標</button><button onclick="dlCoord()">下載座標</button>
+    </div>
+    <div class="edgrid">
+      <div class="edside">
+        <div class="hint" style="margin-top:0"><b>編輯中的線</b></div>
+        <div id="lineList"></div>
+        <div class="hint">座標（x 水平距離、z 高程，一列一點；可直接改或從 Excel 貼上）</div>
+        <textarea id="lineXY" style="height:200px" oninput="lineXYInput()"></textarea>
+      </div>
+      <div>
+        <div id="edCanvas" class="edcanvas"></div>
+        <div class="edfoot"><span id="edXY">—</span><span class="hint" style="margin:0">滾輪縮放、拖曳空白處平移；拖曳模式拖節點，加點模式點一下加點，刪點模式點節點刪除。</span></div>
+      </div>
+    </div>
+   </div>
+  </div>
+  <div id="tabCol" class="hide">
+  <div class="card">
+   <h2>鑽孔<span class="r noprint">
+     <button class="btn light" onclick="colDlAll('svg')">全部 SVG zip</button>
+     <button class="btn pri" onclick="colDlAll('png')">全部 PNG zip</button></span></h2>
+   <div class="scroll" style="max-height:200px"><table class="grid" id="holeTbl2"></table></div>
+   <div class="hint">點一列看該孔。繪圖深度留空＝用柱狀圖設定（再留空就用孔深）。</div>
+  </div>
+  <div class="card">
+   <h2 id="pvTitle">預覽<span class="r noprint">
+     <button class="btn light" id="pvZoom" onclick="$('pvBox').classList.toggle('real')">實際大小／符合視窗</button>
+     <button class="btn" onclick="colDlOne('svg')">下載 SVG</button>
+     <button class="btn" onclick="colDlOne('png')">下載 PNG</button></span></h2>
+   <div id="pvBox" class="pv"></div>
+  </div>
+  <div class="card">
+   <h2>圖例總表<span class="r noprint">
+     <button class="btn" onclick="dlLegendPic('svg')">下載 SVG</button>
+     <button class="btn" onclick="dlLegendPic('png')">下載 PNG</button></span></h2>
+   <div id="legPv" class="pv"></div>
+  </div>
+  </div>
+  <div id="tabSec">
+  <div class="summary" id="kpis"></div>
+  <div id="msgs"></div>
+  <div class="card">
+   <h2>剖面底圖預覽<span class="r noprint">
+     <button class="btn light" id="zoomBtn" onclick="toggleZoom()">實際大小</button>
+     <button class="btn" onclick="dlSvg()">下載 SVG</button>
+     <button class="btn" onclick="dlPng()">下載 PNG</button>
+     <button class="btn pri" onclick="dlZip(false)">下載 Grapher 資料（本剖面）</button>
+     <button class="btn" onclick="dlZip(true)">全部剖面 zip</button></span></h2>
+   <div id="profBox"><div class="hint">載入 DEM 並設定剖面線後，這裡會出現剖面圖。可先按右上「載入範例」看看。</div></div>
+  </div>
+  <div class="card noprint">
+   <h2>地層界線<span class="r">
+     <button class="btn" onclick="showTab('edit')">到「界線編輯」調整</button>
+     <button class="btn light" onclick="copyCoord()">複製界線座標</button>
+     <button class="btn pri" onclick="dlCoord()">下載界線座標</button></span></h2>
+   <div class="hint">地層界線目前是 <b id="lineState">自動連線</b>。要拖曳節點、加點、刪點，請切到上方「界線編輯」分頁（大畫面）。「下載界線座標」會輸出地表線、各地層頂面、地下水位線的 x z 座標（只取地表以下），一條線一段，可直接貼到邊坡穩定分析軟體。</div>
+  </div>
+  <div class="twocol">
+  <div class="card noprint">
+   <h2>平面位置圖<span class="r">
+     <button class="btn light" id="pickA" onclick="startPick('A')">點選起點</button>
+     <button class="btn light" id="pickB" onclick="startPick('B')">點選終點</button></span></h2>
+   <div id="pickMsg" class="hint">按「點選起點」或「點選終點」後，在圖上點一下。滾輪縮放、拖曳平移；雙擊回到全圖。</div>
+   <div id="planWrap"><svg id="planSvg" class="diag" viewBox="0 0 600 450"></svg></div>
+   <div id="cursorXY" class="hint"></div>
+  </div>
+  <div class="card">
+   <h2>鑽孔投影結果</h2>
+   <div id="projBox" class="hint">—</div>
+  </div>
+  </div>
+  <div class="card noprint">
+   <h2>Grapher 使用方式</h2>
+   <div class="hint">
+    「下載 Grapher 資料」會得到一個 zip，裡面是以剖面名稱命名的資料夾：<br>
+    ・<b>地形線.csv</b>（距離, 高程, X, Y）<br>
+    ・<b>鑽孔柱_&lt;地層&gt;.csv</b>：該地層在各孔的區段，孔與孔之間空一列，畫成粗線就是鑽孔柱<br>
+    ・<b>地層界線點.csv</b>：各孔地層交界與孔底（距離, 高程, 標註），手繪地層線時沿這些點畫<br>
+    ・<b>鑽孔標註.csv</b>、<b>地下水位.csv</b>、<b>剖面資訊.json</b><br>
+    在 Grapher 用 Home &gt; Line/Scatter Plot 開 地形線.csv，再 Add to Graph 加入其他檔即可。<br>
+    想一鍵自動疊好：把 zip 解壓到 <code>地質剖面\輸出\</code>，雙擊 <code>00-程式\02_送Grapher_範例.bat</code>（需 Python＋pywin32），會照比例尺排好並存成 .grf。
+   </div>
+  </div>
+ </div>
+ </div>
+</main>
+
+<script>
+'use strict';
+/* =====================================================================
+   狀態
+   ===================================================================== */
+let S = blank();
+let DEM = null;           // {z:Float32Array, nx, ny, x0, y0, dx, dy, crs, name}
+let RES = null;           // 目前剖面的計算結果
+let PICK = null;          // 'A' | 'B' | null
+let VIEW = null;          // 平面圖目前視窗 [x1,x2,y1,y2]
+const PALETTE = ['#e8c872','#c9a26b','#9fb8a0','#8fa6c8','#b7a0c8','#d9a3a3','#a8c8b8','#c8c08f','#b0b0b0','#d4b48c'];
+const HOLE_COLS = ['孔號','X','Y','孔口高程','孔深','地下水位深度'];
+const LAY_COLS = ['孔號','頂深','底深','地層','描述'];
+
+function blank(){
+  return {app:'geo-section', v:1, DEM檔名:'', 目前剖面:0,
+    剖面:[{名稱:"A-A'",起點標註:'A',終點標註:"A'",起點:['',''],終點:['',''],投影範圍_m:50,垂直誇大:1}],
+    鑽孔位置:[], 鑽孔地層:[], 圖例:{}, 標線:[], 各孔:{}, 目前孔:'', 位態:[], 試驗:[], 取樣率:[],
+    柱狀設定:{高度_cm:10, 繪圖深度:'', 柱寬_cm:1.4, 說明欄寬_cm:3.2, 刻度_m:'', 字級:8, dpi:300, 標題:'{孔號} 地層柱狀圖',
+          刻度:true, 表頭:true, 代號:true, 界線深度:false, 說明深度:true, 圖例:true, 外框:false, 鑽孔表水位:true, SPT:false, RQD:false, 取樣:false, 取樣率:false, 試驗欄寬_cm:1.8, 比例尺:'1:100', 每頁深度:20},
+    設定:{水平比例尺分母:'',剖面寬度_cm:28,取樣間距_m:'',孔口高程:'鑽孔表',端點容許_m:0,鑽孔柱寬_m:'',字級:8,平面位置圖:true,地層填色:true,花紋順傾角:true,界線不交錯:true,界線:true,水位線:true,格線:true,高程下限:'',高程上限:'',SSA簡化:0.2}};
+}
+
+/* =====================================================================
+   一般工具
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const num = v => { if(v===null||v===undefined) return null; const s=String(v).trim().replace(/,/g,''); if(s===''||s==='-'||/^n\/?a$/i.test(s)) return null; const f=Number(s); return isFinite(f)?f:null; };
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (v,d=2) => v===null||v===undefined||isNaN(v) ? '' : (+v).toFixed(d);
+const g = v => v===null||v===undefined ? '' : String(+(+v).toFixed(4));
+function niceStep(span, target){ const raw=span/target; const mag=Math.pow(10,Math.floor(Math.log10(raw))); for(const m of [1,2,2.5,5,10]) if(raw<=m*mag) return m*mag; return 10*mag; }
+function azimuth(dx,dy){ return (Math.atan2(dx,dy)*180/Math.PI+360)%360; }
+const DIR8=['北','東北','東','東南','南','西南','西','西北'];
+const DIR16=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const dir8 = a => DIR8[Math.floor((a+22.5)/45)%8];
+const dir16 = a => DIR16[Math.floor(((a%360)+360+11.25)/22.5)%16];
+function quadrant(a){ if(a<=90) return `N${a.toFixed(1)}°E`; if(a<=180) return `S${(180-a).toFixed(1)}°E`; if(a<=270) return `S${(a-180).toFixed(1)}°W`; return `N${(360-a).toFixed(1)}°W`; }
+function download(name, blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); }
+const safeName = s => String(s).replace(/[\\/:*?"<>|]/g,'_');
+
+/* =====================================================================
+   GeoTIFF 讀取（純 JS，不需網路）
+   ===================================================================== */
+async function parseTiff(buf){
+  const dv = new DataView(buf);
+  const le = dv.getUint16(0) === 0x4949;
+  const ver = dv.getUint16(2, le);
+  const big = ver === 43;
+  if(ver!==42 && !big) throw new Error('不是 TIFF 檔');
+  const u64 = o => Number(dv.getBigUint64(o, le));
+  const ifd = big ? u64(8) : dv.getUint32(4, le);
+  const n = big ? u64(ifd) : dv.getUint16(ifd, le);
+  const TS = {1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,16:8,17:8,18:8};
+  const tags = {};
+  let p = ifd + (big?8:2);
+  for(let i=0;i<n;i++){
+    const tag = dv.getUint16(p, le), type = dv.getUint16(p+2, le);
+    const cnt = big ? u64(p+4) : dv.getUint32(p+4, le);
+    const vo = p + (big?12:8);
+    const sz = (TS[type]||1)*cnt;
+    const off = sz > (big?8:4) ? (big ? u64(vo) : dv.getUint32(vo, le)) : vo;
+    const vals = [];
+    if(type===2){ let s=''; for(let k=0;k<cnt;k++){ const c=dv.getUint8(off+k); if(c) s+=String.fromCharCode(c);} vals.push(s); }
+    else for(let k=0;k<cnt;k++){
+      const o = off + k*(TS[type]||1);
+      switch(type){
+        case 1: case 7: vals.push(dv.getUint8(o)); break;
+        case 6: vals.push(dv.getInt8(o)); break;
+        case 3: vals.push(dv.getUint16(o,le)); break;
+        case 8: vals.push(dv.getInt16(o,le)); break;
+        case 4: case 13: vals.push(dv.getUint32(o,le)); break;
+        case 9: vals.push(dv.getInt32(o,le)); break;
+        case 5: vals.push(dv.getUint32(o,le)/dv.getUint32(o+4,le)); break;
+        case 10: vals.push(dv.getInt32(o,le)/dv.getInt32(o+4,le)); break;
+        case 11: vals.push(dv.getFloat32(o,le)); break;
+        case 12: vals.push(dv.getFloat64(o,le)); break;
+        case 16: case 18: vals.push(Number(dv.getBigUint64(o,le))); break;
+        case 17: vals.push(Number(dv.getBigInt64(o,le))); break;
+        default: vals.push(0);
+      }
+    }
+    tags[tag] = vals;
+    p += big?20:12;
+  }
+  const W = tags[256][0], H = tags[257][0];
+  const bps = (tags[258]||[16])[0], comp = (tags[259]||[1])[0], spp = (tags[277]||[1])[0];
+  const pred = (tags[317]||[1])[0], sfmt = (tags[339]||[1])[0], planar = (tags[284]||[1])[0];
+  if(![1,5,8,32946].includes(comp)) throw new Error(`不支援的壓縮方式（代碼 ${comp}）。請在 QGIS 另存為未壓縮、LZW 或 Deflate 的 GeoTIFF。`);
+  const bytes = bps/8;
+  const tiled = !!tags[322];
+  const cw = tiled ? tags[322][0] : W;
+  const chh = tiled ? tags[323][0] : ((tags[278]||[H])[0]);
+  const offs = tiled ? tags[324] : tags[273];
+  const cnts = tiled ? tags[325] : tags[279];
+  const across = Math.ceil(W/cw);
+  const z = new Float32Array(W*H);
+  const step = planar===1 ? spp : 1;
+  const nChunks = planar===1 ? offs.length : Math.ceil(offs.length/spp);   // 多波段分開存時只取第 1 波段
+  for(let c=0;c<nChunks;c++){
+    let raw = new Uint8Array(buf, offs[c], cnts[c]);
+    if(comp===5) raw = lzwDecode(raw, cw*chh*bytes*step);
+    else if(comp===8 || comp===32946) raw = await inflate(raw);
+    else raw = raw.slice();
+    const tx = tiled ? (c%across)*cw : 0;
+    const ty = tiled ? Math.floor(c/across)*chh : c*chh;
+    const rows = tiled ? chh : Math.min(chh, H-ty);
+    const rowSamples = cw*step;
+    let rd;   // 讀第 i 個樣本
+    if(pred===3){
+      // 浮點預測：每列先做位元組差分還原，再把位元組由「依位元重要性分組」排回大端序
+      const rowBytes = rowSamples*bytes;
+      const out = new Uint8Array(rows*rowBytes);
+      for(let r=0;r<rows;r++){
+        const b = raw.subarray(r*rowBytes, (r+1)*rowBytes);
+        for(let k=step;k<rowBytes;k++) b[k] = (b[k]+b[k-step])&255;
+        for(let s=0;s<rowSamples;s++) for(let j=0;j<bytes;j++) out[r*rowBytes+s*bytes+j] = b[j*rowSamples+s];
+      }
+      const odv = new DataView(out.buffer);
+      rd = bytes===4 ? (i=>odv.getFloat32(i*4,false)) : (i=>odv.getFloat64(i*8,false));
+    } else {
+      const rdv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+      if(sfmt===3) rd = bytes===4 ? (i=>rdv.getFloat32(i*4,le)) : (i=>rdv.getFloat64(i*8,le));
+      else if(sfmt===2) rd = bytes===2 ? (i=>rdv.getInt16(i*2,le)) : bytes===4 ? (i=>rdv.getInt32(i*4,le)) : (i=>rdv.getInt8(i));
+      else rd = bytes===2 ? (i=>rdv.getUint16(i*2,le)) : bytes===4 ? (i=>rdv.getUint32(i*4,le)) : (i=>rdv.getUint8(i));
+    }
+    for(let r=0;r<rows;r++){
+      const gy = ty+r; if(gy>=H) break;
+      let acc = 0;
+      for(let col=0; col<cw; col++){
+        let v = rd(r*rowSamples + col*step);
+        if(pred===2){ acc = col===0 ? v : acc + v; v = acc; }
+        const gx = tx+col; if(gx>=W) continue;
+        z[gy*W+gx] = v;
+      }
+    }
+  }
+  // 地理參照
+  let x0, y0, dx, dy;
+  if(tags[33550] && tags[33922]){
+    const sc = tags[33550], tp = tags[33922];
+    dx = sc[0]; dy = sc[1];
+    x0 = tp[3] - tp[0]*dx; y0 = tp[4] + tp[1]*dy;
+  } else if(tags[34264]){
+    const m = tags[34264];
+    if(Math.abs(m[1])>1e-9 || Math.abs(m[4])>1e-9) throw new Error('DEM 有旋轉，目前只支援北朝上的網格');
+    dx = m[0]; x0 = m[3]; dy = -m[5]; y0 = m[7];
+  } else throw new Error('這個 TIFF 沒有座標資訊（不是 GeoTIFF）。請確認 .tif 旁邊的 .tfw 是否需要，或在 QGIS 另存為 GeoTIFF。');
+  let crs = '', pixIsPoint = false;
+  if(tags[34735]){
+    const k = tags[34735];
+    for(let i=4;i+3<k.length;i+=4){
+      if(k[i]===3072 && k[i+1]===0) crs = 'EPSG:'+k[i+3];
+      if(k[i]===1025 && k[i+1]===0 && k[i+3]===2) pixIsPoint = true;
+    }
+  }
+  if(pixIsPoint){ x0 -= dx/2; y0 += dy/2; }
+  let nod = null;
+  if(tags[42113]) nod = parseFloat(tags[42113][0]);
+  for(let i=0;i<z.length;i++){ const v=z[i]; if((nod!==null && v===nod) || v<-1000 || v>10000 || isNaN(v)) z[i]=NaN; }
+  return {z, nx:W, ny:H, x0, y0, dx, dy, crs};
+}
+
+function lzwDecode(input, expect){
+  // TIFF LZW（MSB 優先、9~12 bit、提前換寬）
+  let out = new Uint8Array(Math.max(expect||0, input.length*3, 1024)), op = 0;
+  const ensure = n => { if(op+n > out.length){ const o2 = new Uint8Array(Math.max(out.length*2, op+n)); o2.set(out); out = o2; } };
+  const dStart = new Int32Array(4096), dLen = new Int32Array(4096);   // 字典項目＝輸出緩衝區中的一段
+  let nextCode = 258, width = 9, bitPos = 0, prevCode = -1;
+  const total = input.length*8;
+  for(;;){
+    if(bitPos+width > total) break;
+    let code = 0;
+    for(let i=0;i<width;i++){ const b=bitPos+i; code = (code<<1) | ((input[b>>3] >> (7-(b&7))) & 1); }
+    bitPos += width;
+    if(code===257) break;
+    if(code===256){ nextCode=258; width=9; prevCode=-1; continue; }
+    const start = op;
+    if(code < 256){ ensure(1); out[op++] = code; }
+    else if(code < nextCode){ const L = dLen[code]; ensure(L); out.copyWithin(op, dStart[code], dStart[code]+L); op += L; }
+    else if(prevCode >= 0){   // KwKwK
+      const ps = prevCode<256 ? -1 : dStart[prevCode], pl = prevCode<256 ? 1 : dLen[prevCode];
+      ensure(pl+1);
+      if(prevCode<256) out[op] = prevCode; else out.copyWithin(op, ps, ps+pl);
+      out[op+pl] = out[op]; op += pl+1;
+    } else break;
+    if(prevCode >= 0 && nextCode < 4096){
+      const pl = prevCode<256 ? 1 : dLen[prevCode];
+      dStart[nextCode] = start - pl; dLen[nextCode] = pl + 1; nextCode++;
+    }
+    prevCode = code;
+    if(nextCode >= (1<<width)-1 && width<12) width++;
+  }
+  return out.subarray(0, op);
+}
+
+async function inflate(u8){
+  const ds = new DecompressionStream('deflate');
+  const stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function parseAsc(text){
+  const lines = text.split(/\r?\n/);
+  const h = {}; let i = 0;
+  for(; i<lines.length; i++){
+    const m = lines[i].trim().split(/\s+/);
+    if(m.length===2 && /^[a-z_]+$/i.test(m[0])) h[m[0].toLowerCase()] = parseFloat(m[1]); else break;
+  }
+  const nx = h.ncols, ny = h.nrows, cs = h.cellsize || h.dx, dyy = h.cellsize || h.dy;
+  if(!nx || !ny || !cs) throw new Error('ASCII Grid 標頭不完整');
+  const xll = h.xllcorner ?? (h.xllcenter - cs/2), yll = h.yllcorner ?? (h.yllcenter - dyy/2);
+  const z = new Float32Array(nx*ny); let k = 0;
+  const nod = h.nodata_value;
+  for(; i<lines.length && k<z.length; i++){
+    const parts = lines[i].trim().split(/\s+/);
+    for(const s of parts){ if(s==='') continue; const v=parseFloat(s); z[k++] = (v===nod||v<-1000||v>10000) ? NaN : v; }
+  }
+  return {z, nx, ny, x0:xll, y0:yll+ny*dyy, dx:cs, dy:dyy, crs:''};
+}
+
+function demSample(d, x, y){
+  const c = (x-d.x0)/d.dx - 0.5, r = (d.y0-y)/d.dy - 0.5;
+  const c0 = Math.floor(c), r0 = Math.floor(r);
+  if(c0<0 || r0<0 || c0+1>=d.nx || r0+1>=d.ny) return NaN;
+  const fc = c-c0, fr = r-r0, i = r0*d.nx + c0;
+  return d.z[i]*(1-fc)*(1-fr) + d.z[i+1]*fc*(1-fr) + d.z[i+d.nx]*(1-fc)*fr + d.z[i+d.nx+1]*fc*fr;
+}
+
+async function loadDemFile(file){
+  const msg = $('demInfo');
+  msg.innerHTML = `讀取中：${esc(file.name)}（${(file.size/1048576).toFixed(1)} MB）…`;
+  try{
+    const buf = await file.arrayBuffer();
+    const head = new Uint8Array(buf, 0, 5);
+    let d;
+    if(String.fromCharCode(...head).toLowerCase()==='ncols') d = parseAsc(new TextDecoder().decode(buf));
+    else d = await parseTiff(buf);
+    d.name = file.name;
+    setDem(d);
+    S.DEM檔名 = file.name;
+  }catch(e){
+    msg.innerHTML = `<div class="err">DEM 讀取失敗：${esc(e.message)}</div>`;
+    console.error(e);
+  }
+}
+function setDem(d){
+  DEM = d; VIEW = null;
+  let mn=Infinity, mx=-Infinity, nan=0;
+  for(const v of d.z){ if(isNaN(v)) nan++; else { if(v<mn) mn=v; if(v>mx) mx=v; } }
+  d.zmin=mn; d.zmax=mx;
+  const e = demExtent(d);
+  let w = '';
+  if(d.crs && d.crs!=='EPSG:3826') w = `<div class="warn">座標系統是 ${d.crs}，不是 TWD97 TM2（EPSG:3826）。請確認鑽孔與剖面座標是同一套。</div>`;
+  if(e[0] < 100000 || e[1] > 400000 || e[2] < 2400000 || e[3] > 2850000) w += `<div class="warn">DEM 範圍看起來不像 TWD97 TM2 座標（X 約 15~35 萬、Y 約 240~280 萬），請確認。</div>`;
+  $('demInfo').innerHTML = `<div class="okmsg">已載入 <b>${esc(d.name)}</b></div>
+    ${d.nx} × ${d.ny} 格，網格 ${g(d.dx)} m　${d.crs||'（檔案未註記座標系統）'}<br>
+    X ${fmt(e[0],0)} ~ ${fmt(e[1],0)}，Y ${fmt(e[2],0)} ~ ${fmt(e[3],0)}<br>
+    高程 ${fmt(mn,1)} ~ ${fmt(mx,1)} m${nan?`，無資料 ${nan} 格`:''}${w}`;
+  planCache = null;
+  render();
+}
+const demExtent = d => [d.x0, d.x0+d.nx*d.dx, d.y0-d.ny*d.dy, d.y0];
+function openDem(el){ if(el.files[0]) loadDemFile(el.files[0]); el.value=''; }
+document.addEventListener('dragover', e=>e.preventDefault());
+document.addEventListener('drop', e=>{
+  e.preventDefault();
+  for(const f of e.dataTransfer.files){
+    if(/\.(tif|tiff|asc)$/i.test(f.name)) loadDemFile(f);
+    else if(/\.json$/i.test(f.name)) openFile({files:[f], value:''});
+    else if(/\.csv$/i.test(f.name)) readCsvAuto(f);
+  }
+});
+
+/* =====================================================================
+   地層柱狀圖（與剖面共用鑽孔地層與圖例）
+   ===================================================================== */
+const CM = 96/2.54, PT = 96/72;
+const MARK_COLS = ['孔號','深度','名稱','顏色','線型'];
+function textW(s, fs){ let w=0; for(const ch of String(s)) w += (ch.charCodeAt(0)>255 ? 1.0 : 0.58)*fs; return w; }
+function wrapText(s, fs, maxW){
+  const out=[]; for(const para of String(s).split(/\n/)){
+    let line='', w=0;
+    for(const ch of para){ const cw=(ch.charCodeAt(0)>255?1.0:0.58)*fs; if(w+cw>maxW && line){ out.push(line); line=''; w=0; } line+=ch; w+=cw; }
+    if(line) out.push(line);
+  } return out;
+}
+const normHole = h => String(h??'').replace(/\s+/g,'').toUpperCase();
+/* =====================================================================
+   花紋
+   ===================================================================== */
+const PATTERNS = {
+  '無':        s=>'',
+  '砂（點）':   s=>`<circle cx="${s*.25}" cy="${s*.25}" r="${s*.07}"/><circle cx="${s*.75}" cy="${s*.75}" r="${s*.07}"/>`,
+  '細砂／粉土（細點）': s=>[[.15,.2],[.6,.1],[.4,.55],[.85,.6],[.1,.85],[.65,.9]].map(([x,y])=>`<circle cx="${s*x}" cy="${s*y}" r="${s*.045}"/>`).join(''),
+  '礫石（圓）': s=>`<g fill="none" stroke-width="${s*.06}"><circle cx="${s*.3}" cy="${s*.3}" r="${s*.17}"/><circle cx="${s*.78}" cy="${s*.75}" r="${s*.12}"/><circle cx="${s*.25}" cy="${s*.82}" r="${s*.08}"/></g>`,
+  '卵礫石（大小圓）': s=>`<g fill="none" stroke-width="${s*.06}"><ellipse cx="${s*.35}" cy="${s*.35}" rx="${s*.26}" ry="${s*.19}"/><circle cx="${s*.82}" cy="${s*.8}" r="${s*.1}"/></g><circle cx="${s*.2}" cy="${s*.82}" r="${s*.05}"/><circle cx="${s*.85}" cy="${s*.25}" r="${s*.05}"/>`,
+  '崩積／角礫（三角）': s=>`<g fill="none" stroke-width="${s*.06}" stroke-linejoin="round"><path d="M${s*.12} ${s*.42}L${s*.3} ${s*.1}L${s*.45} ${s*.4}Z"/><path d="M${s*.58} ${s*.9}L${s*.72} ${s*.58}L${s*.92} ${s*.86}Z"/></g><circle cx="${s*.78}" cy="${s*.22}" r="${s*.05}"/><circle cx="${s*.22}" cy="${s*.75}" r="${s*.05}"/>`,
+  '回填土（交叉＋點）': s=>`<g fill="none" stroke-width="${s*.05}"><path d="M0 0L${s} ${s}M${s} 0L0 ${s}"/></g><circle cx="${s*.5}" cy="${s*.15}" r="${s*.05}"/><circle cx="${s*.5}" cy="${s*.85}" r="${s*.05}"/>`,
+  '黏土（短橫）': s=>`<g stroke-width="${s*.06}"><path d="M${s*.05} ${s*.25}H${s*.45}M${s*.55} ${s*.75}H${s*.95}"/></g>`,
+  '粉砂（短橫＋點）': s=>`<g stroke-width="${s*.06}"><path d="M${s*.05} ${s*.25}H${s*.45}M${s*.55} ${s*.75}H${s*.95}"/></g><circle cx="${s*.75}" cy="${s*.25}" r="${s*.05}"/><circle cx="${s*.25}" cy="${s*.75}" r="${s*.05}"/>`,
+  '頁岩（橫線）': s=>`<g stroke-width="${s*.06}"><path d="M0 ${s*.25}H${s}M0 ${s*.75}H${s}"/></g>`,
+  '泥岩（橫短線交錯）': s=>`<g stroke-width="${s*.06}"><path d="M0 ${s*.25}H${s*.7}M${s*.4} ${s*.75}H${s}M0 ${s*.75}H${s*.15}"/></g>`,
+  '砂岩（點＋橫線）': s=>`<g stroke-width="${s*.05}"><path d="M0 ${s*.98}H${s}"/></g><circle cx="${s*.25}" cy="${s*.3}" r="${s*.06}"/><circle cx="${s*.75}" cy="${s*.55}" r="${s*.06}"/><circle cx="${s*.45}" cy="${s*.75}" r="${s*.06}"/>`,
+  '砂頁岩互層': s=>`<g stroke-width="${s*.06}"><path d="M0 ${s*.5}H${s}M0 ${s*.75}H${s}"/></g><circle cx="${s*.25}" cy="${s*.2}" r="${s*.06}"/><circle cx="${s*.75}" cy="${s*.2}" r="${s*.06}"/>`,
+  '石灰岩（磚）': s=>`<g fill="none" stroke-width="${s*.05}"><path d="M0 ${s*.5}H${s}M0 ${s}H${s}M${s*.5} 0V${s*.5}M0 ${s*.5}V${s}"/></g>`,
+  '板岩／片岩（波浪）': s=>`<g fill="none" stroke-width="${s*.06}"><path d="M0 ${s*.3}Q${s*.25} ${s*.1} ${s*.5} ${s*.3}T${s} ${s*.3}M0 ${s*.8}Q${s*.25} ${s*.6} ${s*.5} ${s*.8}T${s} ${s*.8}"/></g>`,
+  '斜線 ／':   s=>`<g stroke-width="${s*.06}"><path d="M0 ${s}L${s} 0M${-s*.5} ${s*.5}L${s*.5} ${-s*.5}M${s*.5} ${s*1.5}L${s*1.5} ${s*.5}"/></g>`,
+  '反斜線 ＼':  s=>`<g stroke-width="${s*.06}"><path d="M0 0L${s} ${s}M${-s*.5} ${s*.5}L${s*.5} ${s*1.5}M${s*.5} ${-s*.5}L${s*1.5} ${s*.5}"/></g>`,
+  '交叉 ╳':    s=>`<g stroke-width="${s*.05}"><path d="M0 0L${s} ${s}M${s} 0L0 ${s}"/></g>`,
+  '直線 ｜':    s=>`<g stroke-width="${s*.06}"><path d="M${s*.5} 0V${s}"/></g>`,
+  '破碎帶（V）': s=>`<g fill="none" stroke-width="${s*.06}"><path d="M${s*.1} ${s*.15}L${s*.25} ${s*.45}L${s*.4} ${s*.15}M${s*.6} ${s*.6}L${s*.75} ${s*.9}L${s*.9} ${s*.6}"/></g>`,
+};
+/* 經濟部中央地質調查所(2008)「工程地質探勘資料庫」資料作業規範 地層圖元符號（取自使用者提供的 地質柱狀圖範例.ods），48×24 px 可平鋪 */
+const CGS_IMG = ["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", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAOklEQVR42u3WsQ0AIAwDsIj/fy4PMDDSYs/ZqkZJksq9ejAPNHnWY365FcxonLbtpIXAFrKFgJ+30AabTyffAkKpwgAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAgklEQVR42u1XSRLAMAhC//9neuq1zYLRzMiZiZqAGgAgxjHDffmcOIOR+XAhgOISPmEbQQ0F4IuFnkyeZQ9TyNaFZlLzh8zvqIsQ2TKhECpMXBbXF3ADfiWU3W22+C2hRqNYV1HNgajuQeHH6PggY8RLWKJ8rD3Qy1yRAhgsl9Bd6AEB5zfpaqzOTAAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAg0lEQVR42u1XWw4AIAgy739nOkGvqYktP4s5YUhLRASyX3DCn57P+qcVsgcoSwJMJJSARIsQZqUKApZ71mN4p0RWakF9r0cYnk6Qsmp5pxAVCatt4GizY7wWthKq70LpAMELBNxSiNI64elhsAC834G/uBYC+tW/NwQNAWSqkvbzGuE7O/tNw9JFYuYAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAt0lEQVR42t1Xyw7AIAizxv//5e6ykwkZ8hAdyQ5bGFpaBFtbM77P/G3FvwX7L/0QseiRVgag/wHE1QB6sK6ZmBxmSwgVDCBJRnAyhltqQeor9NbAThAQ3lkFAIExvkCwHyIlc/xh3AgUGdzRFzCMWaQShJcxfPkORTAkS8N6lEICwMBizDgA6HE4YXSmdhZayVL2xUXcVzfQWM0AvBmqkhG1DMyd8KSLCqKqHkWFi3apMXP8LfV/AN8iSPWiK/jmAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAO0lEQVR42u3WMQoAIAwDwPT/j9bVRXBT6d1Y6BQIqSQjZ2pzv/0P/KyWFni1ZYaYoEkL2UKALWQLQTcTCa4OAz6EkasAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAVUlEQVR42u3WuwoAIAxDUeP//7Pugvho0aL3jB1CyZSUADynTN5C5OdOUBncrM+75WujBTk2b86XsVk5PX0rHwCAu9spR9s2q/lybub4dmq3ENsGv6lHDSHuRxHz8gAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAJElEQVR42u3UMQEAAAwCIO0feovhAyFokgvASi0EWAiwEMDIA0DLBAGSpt4sAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAPElEQVR42u3WMQoAIAwDwPT/j9YPCA5SQbxbC80WUklGztTm3v0feFktWqK7VW5lAK+2kC0E2EK2EPxiAlL6CgNszDK0AAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAaklEQVR42u2WMQ7AIAwDY///z7B2qNSG1GoQ9gQMNgeIBJHXuIxxM68q5c8PwxR69F8BQHJd6k9xqFxsumG8zWNsLgMYwACH6/dKjG69TfUJjd1ujN16m2N/IYhOP9T+rgMGMIAB3NuUNAGqwBAzS1xOGwAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAVklEQVR42u2WWw4AEAwEN9L7X5kTeISKSme+/KwYEl1pjdpZ63XeNjfR4SHc8kWJqIe3eCX//QsggEB2AQDHIRWy68yw6F0n1S8UsuswyBBAgC4EMKIBgKoeA2w5lzgAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAQklEQVR42u3WsQ0AMAwCQZz9d3aGSGXnqGkeCUQl6SxVT/Cf6SkDAPCo2rBCPdmvAwCskC/kCykxACvkC+kAgH8BLhx3FBFnOJQjAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAR0lEQVR42u3UQQoAQAhCUbv/oe0Qw0DZb+3iIWFJskLPm/PgwV/BV/IK8VbgwS/In1gh3go8+MH5iBWa1rR+ljoNb/DgH/ENoT5TsZC0SmIAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAcklEQVR42u2XwQ7AIAhDC/H/f7m74k6LZkqVd9IDKqSUaACIb1hYM+xH4vE6ayZ+CCIJDnF8ovpEUcCCFP5yiVXxxTYJqUHx9/dJyA+yJuQydlLvniOhI3rgbhvbfX9LlKytklCqae/C8qVyD9z9J07FAyf3GBriD2+QAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAPElEQVR42u3WwQkAMAgDwNj9d7ZjtMrln8cFBCtJZ3n65/6Zvi4AAAAAAMDo1IZfqCf33QAAAAAAAMDLXDIHCCM2XSNUAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAQElEQVR42u3VwQkAMAwCQNv9d07HKIbz7SeBw5NksjTT0L/tX64/4GwwMM19BhiwAwwwYAcYYMAOMMCAHWDgVx5ESh4B0gF+pQAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAARklEQVR42u3UsQ0AMAwCQcj+O5MN0kbY75rKep0lRUMvDfvT/mU/PuGWvNK8H50QCqHQloRQiIRQiIRIBYVQCIVQCIX+3AUiESjxybS8qgAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAUElEQVR42u3WQQrAIAwEwMT//7leCyJFMFRh9uRpdQ6SZMzzvM4Z+1PdP1xyZH+LywMAAAAAAPA1Jaum8Zb+LHiQ3Wml3ycGAAAAAAD4c3fqi44QHylVQ0gAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAmklEQVR42u2WwQ6AMAhDR///n/HqQSOUMatZE28LKd3AN8bHZUJenPGFYMEx4Vymhs9oYHXydvrCTaCYrk80f/W0vdLAUxFXmCMEh9wVzWcMeOMGuwojHJDKGqUDgkgDJvx/2vq3jBw0mTcKwnwX/1DnkChAscrbN1BmlW7WgsD8lVgLIkuEZi1LzkAXzNEooQBzS9boZpWtGx3wiCYZqVciwAAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAiElEQVR42u2WwRHAIAgEhf573jTgJBhAcfSefuAWZK61zSUTa1Gol3ADGAx2pYOUSN4EvAYqrDNeA0ym7/oHaqRA0EdjlmOSroQFBCO1VpwuivZ1dXVcFmJCjdRLQqDJ31IH+RJktXjzn+FSFxZfMgFrYoyc1Gu4lES6EjxJ6b3tkjlIBHR1th5DPCIIhv205wAAAABJRU5ErkJggg==", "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", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAT0lEQVR42u2WwQ0AIAgDwf13rhP4MRBpvFsA7tGmEWcUBqyHt+UuEAggMIC8CFQ2Bzar5LprlBZCAAFz9NtDIgMIIFC3OyZtJ1qIDCDgzAaVnQ0bxbx/ewAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAARElEQVR42u3W2wkAMAhDUeP+O9sZ/BBMvWcAoY9gIoAx5TA/3W/Z/gBqPKuGv43IABkAgHPdiT2wrQtt6zb/dycygOsegaIMC303PIoAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAS0lEQVR42u2WsQ0AMQjEbv+lnRW+eEcp7BoogJO8RcS28XPd7fmfmpGXhHkJ5EtjvhPyu2JmAjlzvBDsV+dHROROuVPulDvlTiFzAIfyK9WvKjeEAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAjklEQVR42u2XQQ6AIAwEcf//Z7140ESFQkcKYRNOxtk2yBZTetd+LkoofxXfkX+DE2aufGWebw+mnmrm6w8Tki+jSYKbwBoIKxUcNDoo3BsIf3BLdqDGxBKJNN/8cmueo/ypi2+drDS/KlG8TT75ip4yOb5gE3xyTzuJu01WK1+jffPUDgx1/Vj/1Kv4iw6Ih1PZzg9P9gAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAWklEQVR42u2WgQ0AIAjDgP9/xhNMnCDgesBiTBmIYLjEss03IQRCD9zTYLc1ZXiq5LcfYuv8++31GakQ9cnOH9lChFy4hardNh78/nftxRbi8gPzv1eI+qD5C+14GgP+2ZDAAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAU0lEQVR42u2WQQoAIAzDWv//Z32Bh4myOZLzHBTiqLRnKka1+fiDjP1Dn0OAbHzgox/7bhTqAmcUhQjQ8M+UC4BCBLjUhcp0m+h+FKI7cUYJkMsC3b8SFjcbQQgAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAASklEQVR42u3WgQkAMAgDQe3+O7czCC1iuQwQiMQnER9rT/Bf068sQLey0Mt83PtUIRiFUQHI01f9/YAAl7dQ+7ap+qsQjMKoAL06E0EMGwSFR/kAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAgUlEQVR42u2WSwoAIQxD09z/zs5eGFr7QcVmJ+hrQG0DtFpvSwCMaf0n6z7vORef0+aRbB7VfBqKRMyjmk+lSIb5Ur4o15llvoxPA0wKGkclX/1wt/BbrdZNWeiYbLPK9/ZgrUh0wpr5PC3brPIZfH7bs1PGGN+anZjUCDo7PZudPmr7KRaeiw6FAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAl0lEQVR42u2VUQ6AMAhDKfe/c/3WMDYnKuj4cybmdS0Wsh8eniHJRx341pl3/trQEcDM8Np5DwM+faxacaEUHVaGT3/zWhn+09lnFRfQgIchAI5QTO4TonfA+s8jyIlbmh4XAUa/QacYxXAcsw6cFYvgCK+mX03/dNNrZfiV/T80/Uhs2Ck0ZtqB8KZHYmeGGDWRgKmm3wAAezP3l4seVQAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAT0lEQVR42u2WUQoAIAjFzPvf2W4QWcLL2H4LfxxDM9AyFm+x+e+UkvnefQP+m0JxqV1Gm5L5KESFqBAAt9BTVcnOp0LdFZLfTihEhagQaJk6NQwez9+XbAAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAARElEQVR42u3WMQoAIAwEweD//xxrbSxESWC2s1k4E8hFANjJw7u6f5Hm40/Kn5Mo6R/d910AAQBAd9KdLvwusQC6UHMmCKkT/UE38cIAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAb0lEQVR42u2WUQrAMAhDzf0P7Q4wBq3GVlnyLa+lkfLMlPvxwLwXzEb57S60xUegBRS3jMwqOfHlT/M/QTT4Af4LSIez+VjYWRg/1fzQ99qNryi/cqGxKjFe5pBorYs7tXUbudMIdwLxELmT3GliHuMaW7AHO1r9AAAAAElFTkSuQmCC", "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", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAUklEQVR42u2WQQoAIAgE1/7/Z7t2CQQTi2aOgZdWhzVJrhi2ee+ehyo8ks7gnyCHLXt2q2WcmCrscQos1J3w8wkYXQge1yAapQvRhT4/dI4YkkwZmhgDK8eYWgAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAXklEQVR42u2WUQpAIQgE3fsfet8FCiIfajDzGRkS7qAiwnGGNufd9QBQiBMh3ibbRZbw4q6zllLjz//SjwY0jfexQydK2GHELqTDB6YGyroYFQ0cd4DJu1BVPQC8yAdsdBoBzFfWRgAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAARElEQVR42u3XiQkAIAwEwUuw/5ZjDwqaZ6cExeU0SSH0Ei9v1Tlv3DEqhOEZJqNUCMV3kmcZZafWhzcHKoQJX0W2UBUb9TgOBGqZNfUAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAVElEQVR42u3XQQoAIAhE0Qm6/5WnKyilufhvG0UOGiQBV5YkEwOAr69QhgvObCnAzWE5umc3huVAQemg9sM0XdCOzwtYiTVPHOKKVppyLwB8aIB+B9bQCw+/bdAAAAAAAElFTkSuQmCC", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAX0lEQVR42u2WwQoAMAhCbez/f9lddu00oiV6jkEyXwYAQlScML+mu+wFvMCjQoFCnDy/kgdYbBidgaud5KI6d6aQFIXchSZfYnZ/QUmMtiHRXUilC/1mLh3i5oxqY/QAFnccEx+Di9wAAAAASUVORK5CYII=", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAW0lEQVR42u2XMQ4AIAgDW8P/v4yTL1AjxTKzFPFyEECiaaVC/1CfcmxOgEoBWPEF5FeIHSiUyv1fUajShlApAE0h08kudMeFqBbALmQK2YXsQucvu3j070yhVROIrBglflmwvAAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAYAAAC8/X7cAAAAT0lEQVR42u2WMQ4AIAwCwfj/L9fdzUWlOWaWEnLFkkpNVQn+kZ7y3C7zYQK/+anQdbkDhSrZ34JCibQxFYJC0IktxBaiQmwhHhlbiAq91wKjyjX/vpA+LwAAAABJRU5ErkJggg==", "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"];
+const CGS = [["土壤", "粗分類（基本）", 0], ["岩盤", "粗分類（基本）", 1], ["巨礫", "土壤或沉積物類（基本）", 2], ["粗礫", "土壤或沉積物類（基本）", 3], ["礫石", "土壤或沉積物類（基本）", 4], ["砂", "土壤或沉積物類（基本）", 5], ["粉砂(粉土)", "土壤或沉積物類（基本）", 6], ["黏土", "土壤或沉積物類（基本）", 7], ["有機黏土", "土壤或沉積物類（基本）", 8], ["有機粉砂(有機粉土)", "土壤或沉積物類（基本）", 9], ["有機砂", "土壤或沉積物類（基本）", 10], ["泥炭", "土壤或沉積物類（基本）", 11], ["填方", "土壤或沉積物類（基本）", 12], ["崩積物；岩屑；堆積；碎屑", "土壤或沉積物類（基本）", 13], ["礫岩", "沉積岩類（基本）", 14], ["角礫岩", "沉積岩類（基本）", 15], ["砂岩", "沉積岩類（基本）", 16], ["矽質砂岩", "沉積岩類（基本）", 17], ["長石砂岩", "沉積岩類（基本）", 18], ["雜砂岩", "沉積岩類（基本）", 19], ["泥岩", "沉積岩類（基本）", 20], ["粉砂岩", "沉積岩類（基本）", 21], ["頁岩", "沉積岩類（基本）", 22], ["黏土岩", "沉積岩類（基本）", 23], ["火石", "沉積岩類（基本）", 24], ["燧石", "沉積岩類（基本）", 25], ["石灰岩", "沉積岩類（基本）", 26], ["白雲岩", "沉積岩類（基本）", 27], ["鈣質泥岩", "沉積岩類（基本）", 28], ["礫屑石灰岩", "沉積岩類（基本）", 29], ["砂屑石灰岩", "沉積岩類（基本）", 26], ["粉砂屑石灰岩", "沉積岩類（基本）", 30], ["泥屑石灰岩", "沉積岩類（基本）", 31], ["白堊", "沉積岩類（基本）", 32], ["集塊岩", "沉積岩類（基本）", 33], ["火山角礫岩", "沉積岩類（基本）", 34], ["凝灰岩", "沉積岩類（基本）", 35], ["細粒凝灰岩", "沉積岩類（基本）", 36], ["極細粒凝灰岩", "沉積岩類（基本）", 37], ["鹽岩", "沉積岩類（基本）", 38], ["硬石膏", "沉積岩類（基本）", 39], ["石膏", "沉積岩類（基本）", 40], ["煤", "沉積岩類（基本）", 41], ["褐煤", "沉積岩類（基本）", 42], ["片麻岩", "變質岩類（基本）", 43], ["混合岩", "變質岩類（基本）", 44], ["片岩", "變質岩類（基本）", 45], ["千枚岩", "變質岩類（基本）", 46], ["板岩", "變質岩類（基本）", 47], ["糜稜岩", "變質岩類（基本）", 48], ["硬泥岩(硬頁岩)", "變質岩類（基本）", 49], ["大理石", "變質岩類（基本）", 50], ["石英岩", "變質岩類（基本）", 51], ["粒變岩", "變質岩類（基本）", 52], ["角頁岩", "變質岩類（基本）", 53], ["角閃岩", "變質岩類（基本）", 54], ["蛇紋岩", "變質岩類（基本）", 55], ["深成岩", "火成岩類（基本）", 56], ["花崗岩", "火成岩類（基本）", 57], ["微花崗岩", "火成岩類（基本）", 58], ["流紋岩", "火成岩類（基本）", 59], ["黑曜岩", "火成岩類（基本）", 60], ["偉晶花崗岩", "火成岩類（基本）", 61], ["閃長岩", "火成岩類（基本）", 62], ["微閃長岩", "火成岩類（基本）", 63], ["安山岩", "火成岩類（基本）", 64], ["火山玻璃", "火成岩類（基本）", 65], ["輝長岩", "火成岩類（基本）", 66], ["粗粒玄武岩", "火成岩類（基本）", 67], ["玄武岩", "火成岩類（基本）", 68], ["超基性岩", "火成岩類（基本）", 69], ["輝石岩", "火成岩類（基本）", 70], ["橄欖岩", "火成岩類（基本）", 71], ["火山岩", "火成岩類（基本）", 72], ["砂質礫", "土壤或沉積物類（混合衍生）", 73], ["紅土礫石", "土壤或沉積物類（混合衍生）", 74], ["泥質礫", "土壤或沉積物類（混合衍生）", 75], ["礫質砂", "土壤或沉積物類（混合衍生）", 76], ["粗砂", "土壤或沉積物類（混合衍生）", 77], ["中砂", "土壤或沉積物類（混合衍生）", 78], ["細砂", "土壤或沉積物類（混合衍生）", 79], ["粉土質砂", "土壤或沉積物類（混合衍生）", 80], ["泥質砂", "土壤或沉積物類（混合衍生）", 81], ["鈣質砂", "土壤或沉積物類（混合衍生）", 82], ["砂質粉土", "土壤或沉積物類（混合衍生）", 83], ["泥質粉土", "土壤或沉積物類（混合衍生）", 84], ["礫質泥", "土壤或沉積物類（混合衍生）", 85], ["砂質黏土", "土壤或沉積物類（混合衍生）", 86], ["粉土質黏土", "土壤或沉積物類（混合衍生）", 87], ["紅土", "土壤或沉積物類（混合衍生）", 88], ["鈣質礫岩", "沉積岩類（混合衍生）", 89], ["鈣質角礫岩", "沉積岩類（混合衍生）", 90], ["粉砂質砂岩", "沉積岩類（混合衍生）", 91], ["泥質砂岩", "沉積岩類（混合衍生）", 92], ["鈣質砂岩", "沉積岩類（混合衍生）", 93], ["凝灰質砂岩", "沉積岩類（混合衍生）", 94], ["砂頁岩互層(砂岩為主)", "沉積岩類（混合衍生）", 95], ["砂泥岩互層", "沉積岩類（混合衍生）", 96], ["砂頁岩互層", "沉積岩類（混合衍生）", 97], ["砂頁岩互層(頁岩為主)", "沉積岩類（混合衍生）", 98], ["砂質粉砂岩", "沉積岩類（混合衍生）", 99], ["泥質粉砂岩", "沉積岩類（混合衍生）", 100], ["鈣質粉砂岩", "沉積岩類（混合衍生）", 101], ["砂質泥岩", "沉積岩類（混合衍生）", 102], ["粉砂質泥岩", "沉積岩類（混合衍生）", 103], ["砂質頁岩", "沉積岩類（混合衍生）", 104], ["碳質頁岩", "沉積岩類（混合衍生）", 105], ["砂質石灰岩", "沉積岩類（混合衍生）", 106], ["泥質石灰岩", "沉積岩類（混合衍生）", 107], ["泥灰岩", "沉積岩類（混合衍生）", 108], ["白雲石質石灰岩", "沉積岩類（混合衍生）", 109], ["礁石灰岩", "沉積岩類（混合衍生）", 110], ["砂質白雲岩", "沉積岩類（混合衍生）", 111], ["泥質白雲岩", "沉積岩類（混合衍生）", 112], ["鈣質白雲岩", "沉積岩類（混合衍生）", 113], ["砂質凝灰岩", "沉積岩類（混合衍生）", 114], ["變質燧石", "變質岩類（混合衍生）", 115], ["變質輝綠岩", "變質岩類（混合衍生）", 116], ["變質閃長岩", "變質岩類（混合衍生）", 117], ["藍閃石片岩", "變質岩類（混合衍生）", 118], ["石英片岩", "變質岩類（混合衍生）", 119], ["絹雲母片岩", "變質岩類（混合衍生）", 120], ["綠泥石片岩", "變質岩類（混合衍生）", 121], ["脈狀花崗片麻岩", "變質岩類（混合衍生）", 122], ["石英安山岩", "火成岩類（混合衍生）", 123], ["輝綠岩", "火成岩類（混合衍生）", 124], ["煌斑岩", "火成岩類（混合衍生）", 125], ["石英脈", "火成岩類（混合衍生）", 126]];
+
+const CGS_MAP = Object.fromEntries(CGS.map(([n,c,i])=>[n,i]));
+/* 常用說法、代號 → 圖元名稱 */
+const CGS_ALIAS = {'崩積':'崩積物；岩屑；堆積；碎屑','岩屑':'崩積物；岩屑；堆積；碎屑','碎屑':'崩積物；岩屑；堆積；碎屑','回填':'填方','填土':'填方','填築':'填方','素填':'填方',
+  '卵礫':'礫石','卵石':'礫石','粉土':'粉砂(粉土)','粉砂':'粉砂(粉土)','黏土':'黏土','粘土':'黏土','砂土':'砂','礫':'礫石',
+  '砂泥岩互層':'砂泥岩互層','砂頁岩互層':'砂頁岩互層','互層':'砂頁岩互層','硬頁岩':'硬泥岩(硬頁岩)','硬泥岩':'硬泥岩(硬頁岩)','大理岩':'大理石'};
+const CGS_CODE = {'SS':'砂岩','SH':'頁岩','MS':'泥岩','LS':'石灰岩','COL':'崩積物；岩屑；堆積；碎屑','SF':'填方','FILL':'填方','CG':'礫岩','SL':'板岩','SCH':'片岩',
+  'SS/SH':'砂頁岩互層','SH/SS':'砂頁岩互層','SST':'砂岩','SLT':'粉砂岩','CL':'黏土','CH':'黏土','ML':'粉砂(粉土)','MH':'粉砂(粉土)','SM':'粉土質砂','SC':'泥質砂',
+  'SP':'砂','SW':'砂','GW':'礫石','GP':'礫石','GM':'泥質礫','GC':'泥質礫','QZ':'石英岩','AN':'安山岩','BA':'玄武岩','TF':'凝灰岩'};
+function cgsMatch(text){
+  const t = String(text||'').replace(/礫石質/g,'礫質').replace(/粘/g,'黏'); let best = null, bl = 0;
+  const tryKey = (k, name) => { if(k && t.includes(k) && k.length > bl){ best = name; bl = k.length; } };
+  for(const [n] of CGS){ tryKey(n, n); for(const part of n.split(/[；()]/)) if(part.length>=2) tryKey(part, n); }
+  for(const [k,n] of Object.entries(CGS_ALIAS)) tryKey(k, n);
+  return best;
+}
+const isCJK = s => /[㐀-鿿]/.test(s);
+function legendOf(code){
+  let L = S.圖例[code];
+  if(!L){
+    const i = Object.keys(S.圖例).length;
+    const p = guessPattern(code), cg = p.startsWith('CGS:');
+    L = S.圖例[code] = {名稱: (cg && !isCJK(code)) ? p.slice(4).split('；')[0] : code, 底色: cg ? '#ffffff' : PALETTE[i%PALETTE.length], 花紋:p, 花紋色:'#333333', 花紋大小:12, 圖庫縮放:0.8, 圖片:'', 圖片縮放:1};
+  }
+  return L;
+}
+function guessPattern(code){
+  const c = String(code);
+  // 先用地調所圖元：代號本身、該代號第一層的描述、常用英文代號
+  const desc = (S.鑽孔地層.find(r=>String(r.地層??'').trim()===c)||{}).描述 || '';
+  const m = cgsMatch(c) || CGS_CODE[c.toUpperCase()] || cgsMatch(desc);
+  if(m) return 'CGS:'+m;
+  const rules = [[/崩積|角礫|Col|Bx/i,'崩積／角礫（三角）'],[/回填|填土|SF|Fill/i,'回填土（交叉＋點）'],[/互層|Alt|\//i,'砂頁岩互層'],
+    [/頁岩|Sh/i,'頁岩（橫線）'],[/泥岩|Ms|Mud/i,'泥岩（橫短線交錯）'],[/砂岩|SS|Ss/,'砂岩（點＋橫線）'],[/卵礫|卵石/,'卵礫石（大小圓）'],
+    [/礫|GW|GP|GM|GC/i,'礫石（圓）'],[/粉砂|粉土|ML|SM/i,'細砂／粉土（細點）'],[/砂|SW|SP/i,'砂（點）'],[/黏土|CL|CH/i,'黏土（短橫）'],
+    [/石灰|Ls/i,'石灰岩（磚）'],[/板岩|片岩|Sl|Sch/i,'板岩／片岩（波浪）'],[/破碎|斷層|剪裂|Fz/i,'破碎帶（V）']];
+  for(const [re,p] of rules) if(re.test(c)) return p;
+  return '無';
+}
+function patternDefs(codes, prefix, rot){
+  let d='';
+  codes.forEach((code,i)=>{
+    const L = legendOf(code), id = `${prefix}${i}`, tf = rot && rot[code] ? ` patternTransform="rotate(${rot[code].toFixed(2)})"` : '';
+    if(L.圖片){
+      const w = (L.圖片寬||20)*L.圖片縮放, h=(L.圖片高||20)*L.圖片縮放;
+      d += `<pattern id="${id}"${tf} patternUnits="userSpaceOnUse" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${L.底色}"/><image href="${L.圖片}" width="${w}" height="${h}" preserveAspectRatio="none"/></pattern>`;
+    } else if(String(L.花紋).startsWith('CGS:') && CGS_MAP[L.花紋.slice(4)]!==undefined){
+      const k = +L.圖庫縮放||0.8, w = 48*k, h = 24*k, src = 'data:image/png;base64,'+CGS_IMG[CGS_MAP[L.花紋.slice(4)]];
+      d += `<pattern id="${id}"${tf} patternUnits="userSpaceOnUse" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${L.底色}"/><image href="${src}" width="${w}" height="${h}" preserveAspectRatio="none" style="image-rendering:pixelated"/></pattern>`;
+    } else {
+      const s = +L.花紋大小||12, f = PATTERNS[L.花紋]||PATTERNS['無'];
+      d += `<pattern id="${id}"${tf} patternUnits="userSpaceOnUse" width="${s}" height="${s}"><rect width="${s}" height="${s}" fill="${L.底色}"/><g fill="${L.花紋色}" stroke="${L.花紋色}">${f(s)}</g></pattern>`;
+    }
+  });
+  return d;
+}
+
+/* =====================================================================
+   資料整理
+   ===================================================================== */
+function colHoles(){
+  const m = new Map();
+  for(const r of S.鑽孔地層){
+    const h = String(r.孔號??'').trim(), t = num(r.頂深), b = num(r.底深);
+    if(!h || t===null || b===null || b<=t) continue;
+    if(!m.has(h)) m.set(h, []);
+    m.get(h).push({頂:t, 底:b, 代號:String(r.地層??'').trim()||'未分類', 描述:String(r.描述??'').trim()});
+  }
+  for(const v of m.values()) v.sort((a,b)=>a.頂-b.頂);
+  return m;
+}
+function allCodes(){ const u=[]; for(const r of S.鑽孔地層){ const c=String(r.地層??'').trim()||'未分類'; if(r.孔號 && !u.includes(c)) u.push(c);} return u; }
+function marksFor0(h){
+  const nh = normHole(h);
+  return S.標線.filter(r=>{ const k=String(r.孔號??'').trim(); return (k==='*'||normHole(k)===nh) && num(r.深度)!==null; })
+    .map(r=>({深:num(r.深度), 名:String(r.名稱??'').trim(), 色:String(r.顏色??'').trim(), 型:String(r.線型??'').trim()||'虛線'}));
+}
+function marksFor(h){
+  const m = marksFor0(h);
+  if(S.柱狀設定.鑽孔表水位 && !m.some(x=>x.型==='水位')){
+    const r = S.鑽孔位置.find(r=>normHole(r.孔號)===normHole(h)), w = r ? num(r.地下水位深度) : null;
+    if(w!==null) m.push({深:w, 名:'地下水位', 色:'', 型:'水位'});
+  }
+  return m;
+}
+function bottomFor(h, lays){
+  const per = num(S.各孔[h]?.繪圖深度), all = num(S.柱狀設定.繪圖深度);
+  return per ?? all ?? Math.max(...lays.map(l=>l.底));
+}
+
+/* =====================================================================
+   畫圖
+   ===================================================================== */
+function colPages(h){
+  const C = S.柱狀設定, lays = colHoles().get(h) || [];
+  if(C.比例尺!=='1:100' || !lays.length) return 1;
+  const per = num(C.每頁深度) || 20; return Math.max(1, Math.ceil(bottomFor(h, lays)/per - 1e-6));
+}
+function columnSVG(h, page=0){
+  const C = S.柱狀設定, lays = colHoles().get(h) || [];
+  const fs = (+C.字級||8)*PT, fsS = fs*0.85;
+  const full = bottomFor(h, lays), is100 = C.比例尺==='1:100', per = is100 ? (num(C.每頁深度)||20) : full;
+  const nPages = is100 ? Math.max(1, Math.ceil(full/per - 1e-6)) : 1;
+  page = Math.min(page, nPages-1);
+  const top = is100 ? page*per : 0, bot = is100 ? top + per : full, dataBot = Math.min(full, bot), holeDepth = Math.max(...lays.map(l=>l.底));
+  const H = is100 ? (bot-top)*CM : (+C.高度_cm||10)*CM, colW = (+C.柱寬_cm||1.4)*CM, descW = Math.max(0,+C.說明欄寬_cm||0)*CM;
+  const codes = []; lays.forEach(l=>{ if(!codes.includes(l.代號)) codes.push(l.代號); });
+  const title = (C.標題||'').replace('{孔號}', h) + (C.標題 && nPages>1 ? `（第 ${page+1}/${nPages} 頁）` : '') + (C.標題 && is100 ? '　比例尺 1:100' : '');
+  const m = 4, titleH = title ? fs*1.9 : 0, headH = C.表頭 ? fs*1.7 : 0;
+  const axisW = C.刻度 ? Math.max(textW(g(bot), fsS)+fs*0.9, fs*2.2, C.表頭 ? textW('深度(m)', fsS*0.9)+6 : 0) : 0;
+  const tW = (+C.試驗欄寬_cm||1.8)*CM, nW = C.SPT ? tW : 0, rW = C.RQD ? tW : 0;
+  const sk = (+C.字級||8)/8*CM, rateW = C.取樣率 ? 1.05*sk : 0;
+  const sCols = C.取樣 ? [['試樣',1.1],['自(m)',0.95],['至(m)',0.95]].map(([t,w])=>[t,w*sk]) : [], sW = rateW + sCols.reduce((a,c)=>a+c[1],0);
+  const x0 = m + axisW, xd = x0 + colW, W0 = xd + descW + sW + nW + rW + m;
+  const y0 = m + titleH + headH, y = d => y0 + (d-top)/(bot-top)*H;
+  const yB = y0 + H;
+  let body = '';
+  const P = 'pt'+Math.random().toString(36).slice(2,7)+'_';
+  // 標題、表頭
+  if(title) body += `<text x="${(m+W0-m)/2}" y="${m+fs*1.25}" font-size="${fs*1.15}" font-weight="700" text-anchor="middle">${esc(title)}</text>`;
+  if(C.表頭){
+    const hy = y0 - headH;
+    body += `<g stroke="#333" stroke-width="0.8" fill="none"><rect x="${x0}" y="${hy}" width="${colW+descW}" height="${headH}"/>${descW?`<path d="M${xd} ${hy}V${y0}"/>`:''}</g>`;
+    body += `<text x="${x0+colW/2}" y="${hy+headH*0.68}" font-size="${fsS}" text-anchor="middle">柱狀</text>`;
+    if(descW) body += `<text x="${xd+descW/2}" y="${hy+headH*0.68}" font-size="${fsS}" text-anchor="middle">地層說明</text>`;
+    if(C.刻度) body += `<text x="${x0-3}" y="${hy+headH*0.68}" font-size="${fsS*0.9}" text-anchor="end">深度(m)</text>`;
+    let hx = xd+descW;
+    if(rateW){ body += `<rect x="${hx}" y="${hy}" width="${rateW}" height="${headH}" fill="none" stroke="#333" stroke-width="0.8"/><text x="${hx+rateW/2}" y="${hy+headH*0.68}" font-size="${fsS*0.85}" text-anchor="middle">取樣率%</text>`; hx += rateW; }
+    for(const [t,w] of sCols){ body += `<rect x="${hx}" y="${hy}" width="${w}" height="${headH}" fill="none" stroke="#333" stroke-width="0.8"/><text x="${hx+w/2}" y="${hy+headH*0.68}" font-size="${fsS*0.85}" text-anchor="middle">${t}</text>`; hx += w; }
+    if(nW) body += `<rect x="${hx}" y="${hy}" width="${nW}" height="${headH}" fill="none" stroke="#333" stroke-width="0.8"/><text x="${hx+nW/2}" y="${hy+headH*0.68}" font-size="${fsS}" text-anchor="middle">SPT-N</text>`;
+    if(rW) body += `<rect x="${hx+nW}" y="${hy}" width="${rW}" height="${headH}" fill="none" stroke="#333" stroke-width="0.8"/><text x="${hx+nW+rW/2}" y="${hy+headH*0.68}" font-size="${fsS}" text-anchor="middle">RQD(%)</text>`;
+  }
+  // 地層
+  const clipId = P+'clip';
+  body += `<clipPath id="${clipId}"><rect x="${x0}" y="${y0}" width="${colW+descW}" height="${H}"/></clipPath><g clip-path="url(#${clipId})">`;
+  const blocks = [];
+  const kk = fsS*0.7, pad = Math.max(C.界線深度 ? fsS*2.6 : fsS*0.5, descW ? 2*kk+3 : 0), lh = fsS*1.25;
+  for(const l of lays){
+    if(l.頂 >= dataBot || l.底 <= top) continue;
+    const ya = y(Math.max(l.頂, top)), yb = y(Math.min(l.底, dataBot)), i = codes.indexOf(l.代號);
+    body += `<rect x="${x0}" y="${ya}" width="${colW}" height="${yb-ya}" fill="url(#${P}${i})"/>`;
+    body += `<path d="M${x0} ${yb}H${xd}" stroke="#333" stroke-width="0.7"/>`;
+    if(C.代號 && yb-ya >= fsS*1.15){
+      const tw = textW(l.代號, fsS)+fsS*0.6, cy=(ya+yb)/2;
+      body += `<rect x="${x0+colW/2-tw/2}" y="${cy-fsS*0.68}" width="${tw}" height="${fsS*1.36}" rx="${fsS*0.25}" fill="#fff" fill-opacity=".92" stroke="#555" stroke-width="0.5"/>`
+           +  `<text x="${x0+colW/2}" y="${cy+fsS*0.36}" font-size="${fsS}" text-anchor="middle">${esc(l.代號)}</text>`;
+    }
+    if(descW){
+      const txt = l.描述 || legendOf(l.代號).名稱 || l.代號;
+      const lines = wrapText(txt, fsS, descW - pad - fsS*0.4);
+      if(C.說明深度) lines.unshift(`${g(l.頂)}~${g(l.底)}m`);
+      blocks.push({ya, yb, lines, h: lines.length*lh, c:(ya+yb)/2});
+    }
+  }
+  if(descW && blocks.length){
+    // 說明文字避免重疊：先由上往下推，超出底部再由下往上推
+    const gap = fsS*0.35, lo = y0 + 2, hi = yB - 2;
+    let prev = lo - gap;
+    for(const b of blocks){ b.pos = Math.max(b.c - b.h/2, prev + gap, lo); prev = b.pos + b.h; }
+    let next = hi + gap;
+    for(let i=blocks.length-1;i>=0;i--){ const b = blocks[i]; if(b.pos + b.h > next - gap) b.pos = next - gap - b.h; next = b.pos; }
+    for(const b of blocks){
+      b.lines.forEach((t,k)=> body += `<text x="${xd+pad}" y="${b.pos + k*lh + fsS*0.95}" font-size="${fsS}">${esc(t)}</text>`);
+    }
+    // 說明欄界線：文字被推開時用斜線接回真實深度
+    for(let i=0;i<blocks.length-1;i++){
+      const a = blocks[i], b = blocks[i+1], real = a.yb;
+      const adj = Math.min(Math.max(real, a.pos + a.h + gap/2), b.pos - gap/2);
+      body += Math.abs(adj-real) < 0.5
+        ? `<path d="M${xd} ${real}H${xd+descW}" stroke="#333" stroke-width="0.7"/>`
+        : `<path d="M${xd} ${real}H${xd+kk}L${xd+2*kk} ${adj}H${xd+descW}" stroke="#333" stroke-width="0.7" fill="none"/>`;
+    }
+    const last = blocks[blocks.length-1];
+    if(last.yb < yB - 0.5) body += `<path d="M${xd} ${last.yb}H${xd+descW}" stroke="#333" stroke-width="0.7"/>`;
+  }
+  body += '</g>';
+  // SPT-N／RQD
+  if(rateW){
+    const rx = xd + descW;
+    body += `<rect x="${rx}" y="${y0}" width="${rateW}" height="${H}" fill="none" stroke="#333" stroke-width="0.8"/>`;
+    for(const r of ratesFor(h)){
+      if(r.b <= top || r.a >= bot) continue;
+      const ya = y(Math.max(r.a, top)), yb = y(Math.min(r.b, bot));
+      body += `<path d="M${rx} ${yb}H${rx+rateW}" stroke="#999" stroke-width="0.5"/>`;
+      if(r.v && yb-ya > fsS*0.8) body += `<text x="${rx+rateW/2}" y="${(ya+yb)/2+fsS*0.3}" font-size="${fsS*0.8}" text-anchor="middle">${esc(r.v)}</text>`;
+    }
+  }
+  if(sCols.length){
+    const tests = testsFor(h).filter(t=>t.mid>=top && t.mid<=bot && (t.name || t.N!==null));
+    let sx = xd + descW + rateW;
+    for(const [,w] of sCols){ body += `<rect x="${sx}" y="${y0}" width="${w}" height="${H}" fill="none" stroke="#333" stroke-width="0.8"/>`; sx += w; }
+    for(const t of tests){
+      const yy = y(t.mid) + fsS*0.3; let cx = xd + descW + rateW;
+      const vals = [t.name, g(t.a), t.b!==null ? g(t.b) : ''];
+      sCols.forEach(([,w],k)=>{ if(vals[k]) body += `<text x="${cx+w/2}" y="${yy}" font-size="${fsS*0.8}" text-anchor="middle">${esc(vals[k])}</text>`; cx += w; });
+      if(t.b!==null) body += `<path d="M${xd+descW+rateW+2} ${y(Math.max(t.a,top))}V${y(Math.min(t.b,bot))}" stroke="#c0392b" stroke-width="2"/>`;
+    }
+  }
+  if(nW || rW){
+    const tests = testsFor(h), xn = xd + descW + sW, xr = xn + nW, pd = 4;
+    const gridCol = (xs0, w, vals, max) => vals.map(v=>{ const xx = xs0+pd+(w-2*pd)*v/max; return `<path d="M${xx} ${y0}V${yB}" stroke="#ccc" stroke-width="0.5"/><text x="${xx}" y="${y0+fsS*0.95}" font-size="${fsS*0.75}" fill="#888" text-anchor="middle">${v}</text>`; }).join('');
+    if(nW){
+      body += gridCol(xn, nW, [0,10,20,30,40,50], 50) + `<rect x="${xn}" y="${y0}" width="${nW}" height="${H}" fill="none" stroke="#333" stroke-width="0.8"/>`;
+      const P = tests.filter(t=>t.N!==null && t.mid>=top && t.mid<=bot).map(t=>({x: xn+pd+(nW-2*pd)*Math.min(t.N,50)/50, y: y(t.mid), t}));
+      if(P.length>1) body += `<polyline points="${P.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#c0392b" stroke-width="1"/>`;
+      for(const p of P){
+        body += `<circle cx="${p.x}" cy="${p.y}" r="${fsS*0.28}" fill="${p.t.refusal?'#fff':'#c0392b'}" stroke="#c0392b" stroke-width="1"/>`;
+        const lab = p.t.refusal ? p.t.Nraw : g(p.t.N);
+        body += `<text x="${p.t.N>=35 ? p.x-fsS*0.5 : p.x+fsS*0.5}" y="${p.y+fsS*0.32}" font-size="${fsS*0.8}" fill="#c0392b" text-anchor="${p.t.N>=35?'end':'start'}">${esc(lab)}</text>`;
+      }
+    }
+    if(rW){
+      body += gridCol(xr, rW, [0,25,50,75,100], 100) + `<rect x="${xr}" y="${y0}" width="${rW}" height="${H}" fill="none" stroke="#333" stroke-width="0.8"/>`;
+      for(const t of tests.filter(t=>t.RQD!==null)){
+        const a = Math.max(top, t.b!==null ? t.a : t.a-0.25), b = Math.min(bot, t.b!==null ? t.b : t.a+0.25); if(b<=a) continue;
+        const w = (rW-2*pd)*Math.min(100,Math.max(0,t.RQD))/100;
+        body += `<rect x="${xr+pd}" y="${y(a)}" width="${w}" height="${y(b)-y(a)}" fill="#8fa6c8" stroke="#4a6585" stroke-width="0.5"/>`;
+        if(y(b)-y(a) > fsS*0.9) body += `<text x="${xr+pd+w+2 > xr+rW-fsS*1.6 ? xr+pd+w-2 : xr+pd+w+2}" y="${(y(a)+y(b))/2+fsS*0.3}" font-size="${fsS*0.75}" text-anchor="${xr+pd+w+2 > xr+rW-fsS*1.6?'end':'start'}">${g(t.RQD)}</text>`;
+      }
+    }
+  }
+  // 界線深度
+  if(C.界線深度 && descW){
+    for(const l of lays) if(l.底 < bot - 1e-6)
+      body += `<text x="${xd+2}" y="${y(l.底)-2}" font-size="${fsS*0.85}" fill="#444">${g(l.底)}</text>`;
+  }
+  // 孔底
+  if(holeDepth < bot - 1e-6 && holeDepth >= top){
+    const yh = y(holeDepth);
+    body += `<rect x="${x0}" y="${yh}" width="${colW}" height="${yB-yh}" fill="#fff"/><path d="M${x0} ${yh}H${xd}" stroke="#333" stroke-width="1.2"/>`
+         +  `<text x="${x0+colW/2}" y="${yh+fsS*1.3}" font-size="${fsS*0.9}" text-anchor="middle" fill="#555">孔底 ${g(holeDepth)}m</text>`;
+  }
+  // 外框
+  body += `<rect x="${x0}" y="${y0}" width="${colW}" height="${H}" fill="none" stroke="#222" stroke-width="1"/>`;
+  if(descW) body += `<path d="M${xd+descW} ${y0}V${yB}M${xd} ${yB}H${xd+descW}" stroke="#333" stroke-width="0.8" fill="none"/>`;
+  // 標線
+  const defC = {'水位':'#1f6fd1','色帶':'#e06060'};
+  for(const mk of marksFor(h)){
+    if(mk.深 < top || mk.深 > bot) continue;
+    const yy = y(mk.深), col = mk.色 || defC[mk.型] || '#d62728';
+    const right = xd + descW;
+    if(mk.型==='色帶'){
+      const hh = Math.max(3, fs*0.45);
+      body += `<rect x="${x0}" y="${yy-hh/2}" width="${right-x0}" height="${hh}" fill="${col}" fill-opacity=".45"/>`;
+    } else if(mk.型==='水位'){
+      const s = fs*0.55, cx = x0+colW*0.78;
+      body += `<path d="M${x0} ${yy}H${xd}" stroke="${col}" stroke-width="1"/><path d="M${cx-s} ${yy-s*1.5}H${cx+s}L${cx} ${yy}Z" fill="${col}"/>`;
+    } else {
+      const da = {'虛線':'5 3','點線':'1.5 2.5','實線':''}[mk.型] ?? '5 3';
+      body += `<path d="M${x0} ${yy}H${right}" stroke="${col}" stroke-width="1.3" ${da?`stroke-dasharray="${da}"`:''}/>`;
+    }
+    const lab = (mk.名 || (mk.型==='水位'?'地下水位':'')) + ` (${g(mk.深)}m)`;
+    if(descW) body += `<text x="${right-2}" y="${yy-2.5}" font-size="${fsS*0.9}" fill="${col}" text-anchor="end" font-weight="600" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(lab)}</text>`;
+    else body += `<text x="${xd+3}" y="${yy+fsS*0.32}" font-size="${fsS*0.9}" fill="${col}" font-weight="600">${esc(lab)}</text>`;
+  }
+  // 深度刻度
+  let extraR = descW ? 0 : (marksFor(h).length ? Math.max(...marksFor(h).map(mk=>textW((mk.名||'地下水位')+` (${g(mk.深)}m)`, fsS*0.9)))+6 : 0);
+  if(C.刻度){
+    const st = num(C.刻度_m) || niceStep(bot-top, Math.max(3, H/(fs*3.2)));
+    body += `<path d="M${x0} ${y0}V${yB}" stroke="#222" stroke-width="1"/>`;
+    for(let d=Math.ceil(top/st)*st; d<=bot+1e-6; d+=st){
+      const yy = y(d);
+      body += `<path d="M${x0-4} ${yy}H${x0}" stroke="#222" stroke-width="0.8"/><text x="${x0-6}" y="${yy+fsS*0.35}" font-size="${fsS}" text-anchor="end">${g(d)}</text>`;
+    }
+    if(Math.abs(((bot-top)/st)-Math.round((bot-top)/st))>1e-6)
+      body += `<path d="M${x0-4} ${yB}H${x0}" stroke="#222" stroke-width="0.8"/>`;
+  }
+  // 圖例
+  let W = W0 + extraR, Hh = yB + m;
+  if(C.圖例 && codes.length){
+    const sw = fs*2.2, sh = fs*1.4, gap = fs*0.8;
+    const items = codes.map(c=>{ const n = legendOf(c).名稱 || c; return {c, n, w: sw + 4 + textW(n, fsS) + gap}; });
+    const avail = Math.max(W - 2*m, Math.max(...items.map(it=>it.w)));
+    let lx = m, ly = yB + fs*1.2, rowH = sh + fs*0.5;
+    let leg = '';
+    items.forEach(it=>{
+      if(lx + it.w > m + avail + 0.5 && lx > m){ lx = m; ly += rowH; }
+      const i = codes.indexOf(it.c);
+      leg += `<rect x="${lx}" y="${ly}" width="${sw}" height="${sh}" fill="url(#${P}${i})" stroke="#333" stroke-width="0.6"/>`
+          +  `<text x="${lx+sw+4}" y="${ly+sh*0.72}" font-size="${fsS}">${esc(it.n)}</text>`;
+      lx += it.w;
+    });
+    body += leg;
+    W = Math.max(W, avail + 2*m);
+    Hh = ly + sh + m;
+  }
+  if(C.外框) body += `<rect x="0.5" y="0.5" width="${W-1}" height="${Hh-1}" fill="none" stroke="#333" stroke-width="1"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" font-family="Microsoft JhengHei, PingFang TC, Noto Sans TC, sans-serif"><defs>${patternDefs(codes, P)}</defs><rect width="${W}" height="${Hh}" fill="#fff"/>${body}</svg>`;
+  return {svg, W, H:Hh, pages:nPages};
+}
+
+function legendSheetSVG(){
+  const codes = allCodes().length ? allCodes() : Object.keys(S.圖例);
+  const fs = (+S.柱狀設定.字級||8)*PT, sw = fs*4, sh = fs*2.6, rowH = sh + fs*0.8;
+  const nameW = Math.max(fs*6, ...codes.map(c=>textW(legendOf(c).名稱||c, fs)));
+  const codeW = Math.max(fs*3, ...codes.map(c=>textW(c, fs)));
+  const cols = codes.length > 8 ? 2 : 1, perCol = Math.ceil(codes.length/cols);
+  const colW = sw + codeW + nameW + fs*3;
+  const W = cols*colW + fs, H = perCol*rowH + fs*2.6;
+  const P='lg_';
+  let b = `<text x="${fs*0.5}" y="${fs*1.5}" font-size="${fs*1.15}" font-weight="700">地層圖例</text>`;
+  codes.forEach((c,i)=>{
+    const cx = fs*0.5 + Math.floor(i/perCol)*colW, cy = fs*2.3 + (i%perCol)*rowH;
+    b += `<rect x="${cx}" y="${cy}" width="${sw}" height="${sh}" fill="url(#${P}${i})" stroke="#333" stroke-width="0.7"/>`
+      +  `<text x="${cx+sw+fs*0.7}" y="${cy+sh*0.62}" font-size="${fs}" font-weight="700">${esc(c)}</text>`
+      +  `<text x="${cx+sw+fs*1.4+codeW}" y="${cy+sh*0.62}" font-size="${fs}">${(legendOf(c).名稱||'')===c?'':esc(legendOf(c).名稱||'')}</text>`;
+  });
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Microsoft JhengHei, PingFang TC, Noto Sans TC, sans-serif"><defs>${patternDefs(codes,P)}</defs><rect width="${W}" height="${H}" fill="#fff"/>${b}</svg>`, W, H};
+}
+
+function colToPng(P, scale){
+  return new Promise((ok, bad)=>{
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = Math.round(P.W*scale); cv.height = Math.round(P.H*scale);
+      const ctx = cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height); ctx.drawImage(img,0,0,cv.width,cv.height);
+      cv.toBlob(b => setPngDpi(b, +S.柱狀設定.dpi||300).then(ok), 'image/png');
+    };
+    img.onerror = () => bad(new Error('SVG 轉 PNG 失敗'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(P.svg);
+  });
+}
+/* 在 PNG 寫入 pHYs，Word 插入時就是設定的公分大小 */
+async function setPngDpi(blob, dpi){
+  const u8 = new Uint8Array(await blob.arrayBuffer());
+  const ppm = Math.round(dpi/0.0254);
+  const chunk = new Uint8Array(21); const dv = new DataView(chunk.buffer);
+  dv.setUint32(0, 9); chunk.set([0x70,0x48,0x59,0x73], 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16]=1;
+  dv.setUint32(17, crc32(chunk.subarray(4,17)));
+  const out = new Uint8Array(u8.length + 21);
+  out.set(u8.subarray(0,33)); out.set(chunk, 33); out.set(u8.subarray(33), 54);
+  return new Blob([out], {type:'image/png'});
+}
+const pngScale = () => (+S.柱狀設定.dpi||300)/96;
+async function colDlOne(kind){
+  const h = S.目前孔; if(!h || !colHoles().has(h)) return alert('目前沒有鑽孔');
+  const n = colPages(h);
+  if(n===1){
+    const P = columnSVG(h, 0);
+    if(kind==='svg') download(`${safeName(h)}_地層柱狀圖.svg`, new Blob([P.svg],{type:'image/svg+xml'}));
+    else download(`${safeName(h)}_地層柱狀圖.png`, await colToPng(P, pngScale()));
+  } else {
+    const files = [];
+    for(let p=0;p<n;p++){ const P = columnSVG(h, p); files.push([`${safeName(h)}_地層柱狀圖_${p+1}.${kind}`, kind==='svg' ? new TextEncoder().encode(P.svg) : new Uint8Array(await (await colToPng(P, pngScale())).arrayBuffer())]); }
+    download(`${safeName(h)}_地層柱狀圖_${n}頁.zip`, makeZip(files));
+  }
+}
+async function colDlAll(kind){
+  const hs = [...colHoles().keys()]; if(!hs.length) return alert('目前沒有鑽孔');
+  const files = [];
+  for(const h of hs){
+    const n = colPages(h);
+    for(let p=0;p<n;p++){
+      const P = columnSVG(h, p);
+      const data = kind==='svg' ? new TextEncoder().encode(P.svg) : new Uint8Array(await (await colToPng(P, pngScale())).arrayBuffer());
+      files.push([`${safeName(h)}_地層柱狀圖${n>1?'_'+(p+1):''}.${kind}`, data]);
+    }
+  }
+  const L = legendSheetSVG();
+  files.push([`地層圖例.${kind}`, kind==='svg' ? new TextEncoder().encode(L.svg) : new Uint8Array(await (await colToPng(L, pngScale())).arrayBuffer())]);
+  download(`地層柱狀圖_全部_${kind.toUpperCase()}.zip`, makeZip(files));
+}
+async function dlLegendPic(kind){
+  const L = legendSheetSVG();
+  if(kind==='svg') download('地層圖例.svg', new Blob([L.svg],{type:'image/svg+xml'}));
+  else download('地層圖例.png', await colToPng(L, pngScale()));
+}
+function renderHoles(){
+  const hm = colHoles();
+  if(!hm.has(S.目前孔)) S.目前孔 = hm.keys().next().value || '';
+  let h = '<tr><th>孔號</th><th>層數</th><th>孔深 m</th><th>繪圖深度 m</th><th>標線</th></tr>';
+  for(const [k, lays] of hm){
+    h += `<tr class="${k===S.目前孔?'sel':''}" onclick="selHole('${esc(k).replace(/'/g,"\\'")}',event)"><td>${esc(k)}</td><td>${lays.length}</td><td>${g(Math.max(...lays.map(l=>l.底)))}</td>`
+      +  `<td><input type="number" step="0.5" value="${esc(S.各孔[k]?.繪圖深度??'')}" data-h="${esc(k)}" placeholder="${g(bottomFor(k,lays))}" style="width:80px"></td><td>${marksFor(k).length||''}</td></tr>`;
+  }
+  if(!hm.size) h += '<tr><td colspan="5" class="hint">地層表還沒有資料</td></tr>';
+  $('holeTbl2').innerHTML = h;
+  $('holeTbl2').querySelectorAll('input').forEach(el=>el.addEventListener('input', ()=>{ (S.各孔[el.dataset.h] ??= {}).繪圖深度 = el.value; render(); }));
+}
+function selHole(k, e){ if(e && e.target.tagName==='INPUT') return; S.目前孔 = k; S._頁 = 0; renderHoles(); render(); }
+let imgTarget = null;
+function patternOptions(cur){
+  let h = '', cat = null;
+  for(const [n,c] of CGS){
+    if(c!==cat){ if(cat!==null) h += '</optgroup>'; h += `<optgroup label="地調所 ${esc(c)}">`; cat = c; }
+    h += `<option value="CGS:${esc(n)}"${cur==='CGS:'+n?' selected':''}>${esc(n)}</option>`;
+  }
+  h += '</optgroup><optgroup label="簡易花紋（可改顏色）">' + Object.keys(PATTERNS).map(p=>`<option${p===cur?' selected':''}>${p}</option>`).join('') + '</optgroup>';
+  return h;
+}
+function renderLegend(){
+  const used = allCodes(), all = used.concat(Object.keys(S.圖例).filter(c=>!used.includes(c)));
+  let h = '';
+  all.forEach((c,i)=>{
+    const L = legendOf(c);
+    const pv = `<svg class="sw" viewBox="0 0 58 42"><defs>${patternDefs([c],'sw'+i+'_')}</defs><rect width="58" height="42" fill="url(#sw${i}_0)"/></svg>`;
+    h += `<div class="leg">${pv}<div class="f">
+      <span class="code">${esc(c)}</span>${used.includes(c)?'':'<span class="unused">（目前沒用到）</span>'}
+      <label>名稱 <input type="text" value="${esc(L.名稱)}" data-c="${esc(c)}" data-k="名稱"></label>
+      <label>底色 <input type="color" value="${L.底色}" data-c="${esc(c)}" data-k="底色"></label>
+      ${L.圖片 ? `<span>圖片花紋</span><label>縮放 <input type="number" step="0.1" value="${L.圖片縮放}" data-c="${esc(c)}" data-k="圖片縮放"></label>
+          <button class="btn light" onclick="clearImg('${esc(c)}')">改回內建花紋</button>`
+       : `<label>花紋 <select data-c="${esc(c)}" data-k="花紋">${patternOptions(L.花紋)}</select></label>
+          ${String(L.花紋).startsWith('CGS:')
+            ? `<label>縮放 <input type="number" step="0.1" min="0.3" value="${L.圖庫縮放??0.8}" data-c="${esc(c)}" data-k="圖庫縮放"></label>`
+            : `<label>線色 <input type="color" value="${L.花紋色}" data-c="${esc(c)}" data-k="花紋色"></label>
+               <label>大小 <input type="number" step="1" value="${L.花紋大小}" data-c="${esc(c)}" data-k="花紋大小"></label>`}`}
+      <button class="btn light" onclick="pickImg('${esc(c)}')">圖片</button>
+      ${used.includes(c)?'':`<button class="btn light" onclick="delLegend('${esc(c)}')">刪除</button>`}
+    </div></div>`;
+  });
+  if(!all.length) h = '<div class="hint">地層表有資料後，這裡會出現每個地層代號。</div>';
+  $('legBox').innerHTML = h;
+  $('legBox').querySelectorAll('input,select').forEach(el=>el.addEventListener(el.tagName==='SELECT'||el.type==='color'?'change':'input', ()=>{
+    S.圖例[el.dataset.c][el.dataset.k] = el.type==='number' ? (+el.value||0) : el.value;
+    if(el.tagName==='SELECT' || el.type==='color') renderLegend();
+    if(el.dataset.k==='花紋' && el.value.startsWith('CGS:') && !isCJK(el.dataset.c)) { S.圖例[el.dataset.c].名稱 = el.value.slice(4).split('；')[0]; renderLegend(); }
+    render();
+  }));
+}
+function pickImg(c){ imgTarget = c; $('imgIn').click(); }
+function clearImg(c){ S.圖例[c].圖片=''; renderLegend(); render(); }
+function delLegend(c){ delete S.圖例[c]; renderLegend(); render(); }
+function readPatternImage(el){
+  const f = el.files[0]; el.value=''; if(!f || !imgTarget) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      // 太大的圖縮到 64px 以內，避免檔案過大
+      let w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 64/Math.max(w,h));
+      const cv = document.createElement('canvas'); cv.width = Math.max(1,Math.round(w*k)); cv.height = Math.max(1,Math.round(h*k));
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      Object.assign(S.圖例[imgTarget], {圖片: cv.toDataURL('image/png'), 圖片寬: cv.width, 圖片高: cv.height, 圖片縮放: 1});
+      renderLegend(); render();
+    };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function dlLegendJson(){ download('地層圖例.json', new Blob([JSON.stringify({app:'strata-legend', 圖例:S.圖例}, null, 1)], {type:'application/json'})); }
+function openLegend(el){
+  const f = el.files[0]; el.value=''; if(!f) return;
+  f.text().then(t=>{ try{ const d = JSON.parse(t.replace(/^\ufeff/,'')); Object.assign(S.圖例, d.圖例 || d); renderLegend(); render(); } catch(e){ alert('圖例檔格式錯誤：'+e.message); } });
+}
+
+/* 設定 */
+
+/* =====================================================================
+   剖面地層界線：位態、自動連線、編輯、座標匯出
+   ===================================================================== */
+/* 位態：傾向/傾角數字，或走向傾角 N30E/20SE */
+/* 位態：走向（N30E、N30°W、或方位角 30）＋傾角（20SE、20°NW；只填數字＝右手定則，傾向＝走向＋90°）
+   也接受在走向欄直接打 N30E/20SE */
+function parseStrike(t){
+  const s = String(t??'').trim().toUpperCase().replace(/[°度\s]/g,'');
+  let m = s.match(/^([NS])(\d+(?:\.\d+)?)([EW])$/);
+  if(m){ const a = +m[2]; return m[1]==='N' ? (m[3]==='E' ? a : 360-a) : (m[3]==='E' ? 180-a : 180+a); }
+  const n = num(s); return n===null ? null : ((n%360)+360)%360;
+}
+function parseAttitude(strike, dip){
+  let st = String(strike??''), dp = String(dip??'');
+  if(st.includes('/')){ const p = st.split('/'); st = p[0]; if(!dp.trim()) dp = p[1]; }
+  const a = parseStrike(st); if(a===null) return null;
+  const m = dp.trim().toUpperCase().replace(/[°度\s]/g,'').match(/^(\d+(?:\.\d+)?)([NSEW]{0,2})$/); if(!m) return null;
+  let d1 = (a+90)%360, d2 = (a+270)%360;
+  if(m[2]){
+    const v = {N:[0,1],S:[0,-1],E:[1,0],W:[-1,0]}; let qx=0, qy=0; for(const c of m[2]){ qx+=v[c][0]; qy+=v[c][1]; }
+    const dot = x => Math.sin(x*Math.PI/180)*qx + Math.cos(x*Math.PI/180)*qy;
+    if(dot(d2) > dot(d1)) d1 = d2;
+  }
+  return {dd:d1, dip:+m[1]};
+}
+function migrateAtt(r){
+  if(r.走向===undefined){
+    const t = String(r.傾向??'');
+    if(t.includes('/')){ const p = t.split('/'); r.走向 = p[0]; r.傾角 = p[1] || r.傾角 || ''; }
+    else if(num(t)!==null){ r.走向 = String((num(t)+270)%360); }
+    else r.走向 = '';
+    delete r.傾向;
+  }
+  return r;
+}
+/* 沿剖面方向每前進 1 m 的高程變化（負＝往終點方向下降） */
+function appSlope(att, az){ return -Math.tan(att.dip*Math.PI/180) * Math.cos((att.dd-az)*Math.PI/180); }
+/* 剖面上花紋旋轉角：依位態的視傾角，換算成畫面上的角度（含垂直誇大） kx、ky＝每公尺幾像素 */
+function rotMap(R, kx, ky){
+  const m = {}; if(S.設定.花紋順傾角===false) return m;
+  for(const u of R.units){
+    const a = attOf(u), att = a ? parseAttitude(a.走向, a.傾角) : null; if(!att) continue;
+    m[u] = Math.atan(-appSlope(att, R.az)*ky/kx)*180/Math.PI;
+  }
+  return m;
+}
+function attOf(u){ const r = S.位態.find(r=>String(r.地層).trim()===u); return r ? migrateAtt(r) : null; }
+
+function groundAt(R, d){
+  const P = R.prof; if(!P.length) return NaN;
+  if(d<=P[0].d) return P[0].z; if(d>=P[P.length-1].d) return P[P.length-1].z;
+  const i = Math.min(P.length-2, Math.floor(d/R.L*(P.length-1)));
+  let a = P[i], b = P[i+1]; const t = (d-a.d)/((b.d-a.d)||1);
+  if(isNaN(a.z)) return b.z; if(isNaN(b.z)) return a.z;
+  return a.z + (b.z-a.z)*t;
+}
+function lineAt(pts, d){
+  if(!pts.length) return NaN;
+  if(d<=pts[0][0]) return pts[0][1];
+  for(let i=1;i<pts.length;i++) if(d<=pts[i][0]){ const [x0,z0]=pts[i-1], [x1,z1]=pts[i]; return z0 + (z1-z0)*(d-x0)/((x1-x0)||1); }
+  return pts[pts.length-1][1];
+}
+/* 地層由淺到深的順序：各孔頂深平均 */
+function unitOrder(R){
+  const acc = {};
+  for(const h of R.holes) h.layers.forEach((l,i)=>{ (acc[l.unit] ??= []).push(l.top + i*1e-3); });
+  return R.units.slice().sort((a,b)=> (acc[a]?acc[a].reduce((s,v)=>s+v,0)/acc[a].length:1e9) - (acc[b]?acc[b].reduce((s,v)=>s+v,0)/acc[b].length:1e9));
+}
+function autoLines(R){
+  const order = unitOrder(R), out = [], L = R.L, nStep = Math.max(20, Math.round(L/ (L/40)));
+  const extend = (pts, mode, slope) => {
+    // 往兩端延伸到 0 與 L；mode：位態／等厚／水平
+    const res = [];
+    const first = pts[0], last = pts[pts.length-1];
+    const ext = (from, toD) => {
+      const seg = []; const n = Math.max(2, Math.ceil(Math.abs(toD-from[0])/(L/40)));
+      for(let k=n;k>=1;k--){
+        const d = from[0] + (toD-from[0])*k/n;
+        let z;
+        if(mode==='位態') z = from[1] + slope*(d-from[0]);
+        else if(mode==='水平') z = from[1];
+        else z = groundAt(R,d) - (groundAt(R,from[0]) - from[1]);
+        seg.push([+d.toFixed(2), +z.toFixed(2)]);
+      }
+      return seg;
+    };
+    if(first[0] > 0.01) res.push(...ext(first, 0));
+    for(let i=0;i<pts.length;i++){
+      res.push(pts[i]);
+      if(i<pts.length-1 && mode==='等厚'){
+        // 孔與孔之間：厚度線性內插，線條跟著地形起伏
+        const [d0,z0]=pts[i], [d1,z1]=pts[i+1], t0=groundAt(R,d0)-z0, t1=groundAt(R,d1)-z1, n=Math.max(1,Math.ceil((d1-d0)/(L/40)));
+        for(let k=1;k<n;k++){ const d=d0+(d1-d0)*k/n; res.push([+d.toFixed(2), +(groundAt(R,d)-(t0+(t1-t0)*k/n)).toFixed(2)]); }
+      }
+    }
+    if(last[0] < L-0.01) res.push(...ext(last, L).reverse());
+    return res.sort((a,b)=>a[0]-b[0]);
+  };
+  order.forEach((u, idx)=>{
+    if(idx===0) return;                         // 最上層的頂面＝地表
+    const pts = [];
+    for(const h of R.holes){ const l = h.layers.find(l=>l.unit===u); if(l) pts.push([+h.dist.toFixed(2), +(h.zc - l.top).toFixed(2)]); }
+    if(!pts.length) return;
+    // 尖滅：這孔沒有這層、但有更深的地層 → 這層在該孔厚度為 0，頂面＝下一個出現的更深地層頂面
+    for(const h of R.holes){
+      if(h.layers.some(l=>l.unit===u)) continue;
+      const deeper = h.layers.filter(l=>order.indexOf(l.unit) > idx).sort((a,b)=>a.top-b.top)[0];
+      if(deeper) pts.push([+h.dist.toFixed(2), +(h.zc - deeper.top).toFixed(2)]);
+    }
+    pts.sort((p,q)=>p[0]-q[0]);
+    const a = attOf(u), att = a ? parseAttitude(a.走向, a.傾角) : null;
+    const mode0 = (a && a.延伸) || (att ? '位態' : '等厚'), mode = mode0==='位態' && !att ? '等厚' : mode0, sl = att ? appSlope(att, R.az) : 0;
+    let line = extend(pts, mode, sl);
+    // 鑽到孔底都沒遇到這層的孔：界線必須在孔底以下，違反就在該孔補控制點再連一次
+    const extra = [];
+    for(const h of R.holes){
+      if(h.layers.some(l=>l.unit===u) || h.layers.some(l=>order.indexOf(l.unit) > idx)) continue;
+      const zb = h.zc - h.depth;
+      if(lineAt(line, h.dist) > zb) extra.push([+h.dist.toFixed(2), +(zb-1).toFixed(2)]);
+    }
+    if(extra.length) line = extend(pts.concat(extra).sort((p,q)=>p[0]-q[0]), mode, sl);
+    out.push({名稱:`${u} 頂面`, 單元:u, 點: line});
+  });
+  const w = R.holes.filter(h=>h.wl!==null).map(h=>[+h.dist.toFixed(2), +(h.zc-h.wl).toFixed(2)]);
+  if(w.length) out.push({名稱:'地下水位', 單元:'__wl', 點: extend(w.sort((p,q)=>p[0]-q[0]), '水平', 0)});
+  if(!DEM) out.unshift({名稱:'地表線', 單元:'__gs', 點: groundPtsFromHoles(R.holes, R.L)});
+  return out;
+}
+/* 界線實際高度：不高於地表；預設也不高於比它淺的地層頂面（不交錯）。水位線只限地表 */
+function zOf(R, lines, l, d, order){
+  let z = lineAt(l.點, d); if(l.單元==='__gs') return z;
+  const gz = groundAt(R, d); if(!isNaN(gz)) z = Math.min(z, gz);
+  if(l.單元==='__wl' || S.設定.界線不交錯===false) return z;
+  order = order || unitOrder(R); const k = order.indexOf(l.單元); if(k<0) return z;
+  for(const m of lines) if(m!==l && m.單元!=='__wl' && m.單元!=='__gs'){ const j = order.indexOf(m.單元); if(j>=0 && j<k) z = Math.min(z, lineAt(m.點, d)); }
+  return z;
+}
+function groundPtsFromHoles(hs, L){
+  const p = hs.map(h=>[+h.dist.toFixed(2), +h.zc.toFixed(2)]).filter(q=>q[0]>=0 && q[0]<=L);
+  if(!p.length && hs.length) p.push([0, hs[0].zc]);
+  if(p[0][0] > 0.01) p.unshift([0, p[0][1]]);
+  if(p[p.length-1][0] < L-0.01) p.push([+L.toFixed(2), p[p.length-1][1]]);
+  return p;
+}
+/* 沒有 DEM 且剖面線沒填：自動穿過距離最遠的兩孔，兩端各外延 10% */
+function autoSectionLine(sec){
+  if(num(sec.起點[0])!==null && num(sec.起點[1])!==null && num(sec.終點[0])!==null && num(sec.終點[1])!==null) return;
+  const P = S.鑽孔位置.map(r=>[num(r.X), num(r.Y)]).filter(p=>p[0]!==null && p[1]!==null);
+  if(P.length<2) return;
+  let best = [P[0],P[1]], bd = -1;
+  for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const d = Math.hypot(P[i][0]-P[j][0], P[i][1]-P[j][1]); if(d>bd){ bd=d; best=[P[i],P[j]]; } }
+  if(bd < 1) return;
+  const [a,b] = best, ex = 0.1, dx = b[0]-a[0], dy = b[1]-a[1];
+  sec.起點 = [(a[0]-dx*ex).toFixed(2), (a[1]-dy*ex).toFixed(2)]; sec.終點 = [(b[0]+dx*ex).toFixed(2), (b[1]+dy*ex).toFixed(2)];
+  if(!sec.投影範圍_m || num(sec.投影範圍_m) < bd) sec.投影範圍_m = Math.max(num(sec.投影範圍_m)||0, 50);
+  setTimeout(renderTables, 0);
+}
+function getLines(R){ return R.sec.界線 || autoLines(R); }
+function needManual(){ const sec = S.剖面[S.目前剖面]; if(!sec.界線 && RES && !RES.err) sec.界線 = JSON.parse(JSON.stringify(autoLines(RES))); return sec.界線; }
+function resetLines(){
+  const sec = S.剖面[S.目前剖面];
+  if(sec.界線 && !confirm('重新依鑽孔自動連線？手動修改過的界線會被取代。')) return;
+  sec.界線 = null; ED.line = 0; render(true); setTimeout(edRender, 50);
+}
+
+/* 地層填色多邊形 */
+function fillPolys(R, lines){
+  const order = unitOrder(R), xs = new Set(R.prof.filter(p=>!isNaN(p.z)).map(p=>p.d));
+  lines.forEach(l=>l.點.forEach(p=>{ if(p[0]>=0 && p[0]<=R.L) xs.add(p[0]); }));
+  const D = [...xs].sort((a,b)=>a-b);
+  const lineOf = u => lines.find(l=>l.單元===u);
+  const polys = [];
+  const tops = order.map((u,i)=> i===0 ? null : lineOf(u));
+  order.forEach((u,i)=>{
+    if(i>0 && !tops[i]) return;
+    // 下一個有界線的地層
+    let j = i+1; while(j<order.length && !tops[j]) j++;
+    const top = D.map(d=> i===0 ? groundAt(R,d) : zOf(R, lines, tops[i], d, order));
+    const bot = D.map((d,k)=> j<order.length ? Math.min(top[k], zOf(R, lines, tops[j], d, order)) : R.zmin);
+    polys.push({u, D, top, bot});
+  });
+  return polys;
+}
+
+/* 編輯狀態 */
+const ED = {mode:'drag', line:0, on:false, map:null, view:null, eq:false};
+function setEdMode(m){ ED.mode = m; document.querySelectorAll('#edTools button[data-m]').forEach(b=>b.classList.toggle('on', b.dataset.m===m)); }
+function renderLineList(R){
+  const box = $('lineList'); if(!box) return;
+  if(!R || R.err){ box.innerHTML = '<div class="hint">先完成剖面。</div>'; $('lineXY').value=''; return; }
+  const lines = getLines(R);
+  if(ED.line >= lines.length) ED.line = 0;
+  const sec = R.sec;
+  if($('lineState')) $('lineState').textContent = sec.界線 ? '手動修改過' : '自動連線';
+  box.innerHTML = lines.map((l,i)=>{
+    const sw = l.單元==='__wl' ? '<span class="lsw" style="border-top:2px dashed #1f6fd1;height:0;background:none"></span>' : l.單元==='__gs' ? '<span class="lsw" style="border-top:3px solid #111;height:0;background:none"></span>' : `<svg class="lsw" viewBox="0 0 26 14"><defs>${patternDefs([l.單元],'ll'+i+'_')}</defs><rect width="26" height="14" fill="url(#ll${i}_0)" stroke="#333"/></svg>`;
+    return `<div class="lrow${i===ED.line?' sel':''}" onclick="ED.line=${i};renderLineList(RES);edRender()">${sw}<span>${esc(l.名稱)}</span><span class="n">${l.點.length} 點</span></div>`;
+  }).join('') + `<div class="hint" style="margin-top:6px">${sec.界線 ? '<b style="color:#8a5a0b">已手動修改</b>（改鑽孔不會自動更新，要更新請按「依鑽孔重新連線」）' : '目前是<b>自動連線</b>，改鑽孔或位態會即時更新；一動手修改就轉成手動。'}</div>`;
+  const l = lines[ED.line];
+  if(document.activeElement !== $('lineXY')) $('lineXY').value = l ? l.點.map(p=>`${g(p[0])}\t${g(p[1])}`).join('\n') : '';
+}
+function lineXYInput(){
+  const lines = needManual(); if(!lines) return;
+  const pts = $('lineXY').value.split(/\n/).map(r=>r.trim().split(/[\s,\t]+/).map(Number)).filter(r=>r.length>=2 && isFinite(r[0]) && isFinite(r[1])).map(r=>[r[0],r[1]]).sort((a,b)=>a[0]-b[0]);
+  if(lines[ED.line] && pts.length>=2){ lines[ED.line].點 = pts; render(); edRender(); }
+}
+function addLine(){
+  const lines = needManual(); if(!lines) return;
+  const name = prompt('新界線名稱（填地層名稱＝該地層頂面；填「地下水位」＝水位線）', ''); if(!name) return;
+  const u = name==='地下水位' ? '__wl' : name==='地表線' ? '__gs' : name.replace(/\s*頂面$/,'');
+  const zm = (RES.zmin+RES.zmax)/2;
+  lines.push({名稱: u==='__wl'?'地下水位':`${u} 頂面`, 單元:u, 點:[[0,zm],[+RES.L.toFixed(2),zm]]});
+  if(u!=='__wl' && !S.鑽孔地層.some(r=>(r.地層||'').trim()===u)) legendOf(u);
+  ED.line = lines.length-1; render(true); setTimeout(edRender, 50);
+}
+function delLine(){
+  const lines = needManual(); if(!lines || !lines[ED.line]) return;
+  if(!confirm(`刪除「${lines[ED.line].名稱}」？`)) return;
+  lines.splice(ED.line,1); ED.line = 0; render(true); setTimeout(edRender, 50);
+}
+/* 界線編輯大畫面（類似邊坡穩定分析軟體的編輯方式） */
+const EDPAD = {l:58, r:18, t:18, b:38};
+function edSize(){ const el = $('edCanvas'); return {W: Math.max(300, el.clientWidth), H: Math.max(260, el.clientHeight)}; }
+function edFull(){
+  const R = RES; if(!R || R.err) return;
+  const {W,H} = edSize(), pw = W-EDPAD.l-EDPAD.r, ph = H-EDPAD.t-EDPAD.b;
+  let d0 = -R.L*0.02, d1 = R.L*1.02, z0 = R.zmin, z1 = R.zmax;
+  if(ED.eq){ const mpp = Math.max((d1-d0)/pw, (z1-z0)/ph), cx=(d0+d1)/2, cz=(z0+z1)/2; d0=cx-mpp*pw/2; d1=cx+mpp*pw/2; z0=cz-mpp*ph/2; z1=cz+mpp*ph/2; }
+  ED.view = {d0,d1,z0,z1};
+}
+function edMap(){
+  const {W,H} = edSize(), v = ED.view, pw = W-EDPAD.l-EDPAD.r, ph = H-EDPAD.t-EDPAD.b;
+  return {W, H, X: d => EDPAD.l + (d-v.d0)/(v.d1-v.d0)*pw, Y: z => EDPAD.t + (v.z1-z)/(v.z1-v.z0)*ph,
+          D: px => v.d0 + (px-EDPAD.l)/pw*(v.d1-v.d0), Z: py => v.z1 - (py-EDPAD.t)/ph*(v.z1-v.z0)};
+}
+function edRender(){
+  const el = $('edCanvas'); if(!el || $('tabEdit').classList.contains('hide')) return;
+  const R = RES; if(!R || R.err){ el.innerHTML = '<div class="hint" style="padding:20px">先在「基本資料」完成 DEM 與剖面線。</div>'; return; }
+  if(!ED.view) edFull();
+  const M = edMap(), {W,H,X,Y} = M, v = ED.view, o = [];
+  const LINES = getLines(R);
+  o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Microsoft JhengHei, PingFang TC, Noto Sans TC, sans-serif">`);
+  o.push(`<defs><clipPath id="edcp"><rect x="${EDPAD.l}" y="${EDPAD.t}" width="${W-EDPAD.l-EDPAD.r}" height="${H-EDPAD.t-EDPAD.b}"/></clipPath>${patternDefs(R.units,'ep_', rotMap(R, (W-EDPAD.l-EDPAD.r)/(v.d1-v.d0), (H-EDPAD.t-EDPAD.b)/(v.z1-v.z0)))}</defs>`);
+  o.push(`<rect width="${W}" height="${H}" fill="#fbfaf6"/>`);
+  // 格線與刻度
+  const xs = niceStep(v.d1-v.d0, Math.max(4, (W-80)/90)), zs = niceStep(v.z1-v.z0, Math.max(3, (H-60)/55));
+  o.push('<g stroke="#e3ded2" stroke-width="1">');
+  for(let d=Math.ceil(v.d0/xs)*xs; d<=v.d1; d+=xs) o.push(`<line x1="${X(d)}" y1="${EDPAD.t}" x2="${X(d)}" y2="${H-EDPAD.b}"/>`);
+  for(let z=Math.ceil(v.z0/zs)*zs; z<=v.z1; z+=zs) o.push(`<line x1="${EDPAD.l}" y1="${Y(z)}" x2="${W-EDPAD.r}" y2="${Y(z)}"/>`);
+  o.push('</g><g font-size="11" fill="#555">');
+  for(let d=Math.ceil(v.d0/xs)*xs; d<=v.d1; d+=xs) o.push(`<text x="${X(d)}" y="${H-EDPAD.b+15}" text-anchor="middle">${g(d)}</text>`);
+  for(let z=Math.ceil(v.z0/zs)*zs; z<=v.z1; z+=zs) o.push(`<text x="${EDPAD.l-6}" y="${Y(z)+4}" text-anchor="end">${g(z)}</text>`);
+  o.push(`<text x="${W-EDPAD.r}" y="${H-6}" text-anchor="end">x (m)</text><text x="6" y="${EDPAD.t+4}">z (m)</text></g>`);
+  o.push('<g clip-path="url(#edcp)">');
+  const segs = []; let cur = [];
+  for(const p of R.prof){ if(isNaN(p.z)){ if(cur.length) segs.push(cur); cur=[]; } else cur.push(p); }
+  if(cur.length) segs.push(cur);
+  for(const sg of segs) o.push(`<polygon points="${X(sg[0].d)},${H} ${sg.map(p=>`${X(p.d).toFixed(1)},${Y(p.z).toFixed(1)}`).join(' ')} ${X(sg[sg.length-1].d)},${H}" fill="#efe9dc"/>`);
+  for(const p of fillPolys(R, LINES)){
+    const i = R.units.indexOf(p.u); if(i<0) continue;
+    let up = [], dn = [];
+    const flush = () => { if(up.length) o.push(`<polygon points="${up.join(' ')} ${dn.reverse().join(' ')}" fill="url(#ep_${i})" fill-opacity=".85"/>`); up = []; dn = []; };
+    p.D.forEach((d,k)=>{ if(!isNaN(p.top[k]) && p.top[k] > p.bot[k]+0.001){ up.push(`${X(d).toFixed(1)},${Y(p.top[k]).toFixed(1)}`); dn.push(`${X(d).toFixed(1)},${Y(Math.max(p.bot[k], v.z0-10)).toFixed(1)}`); } else flush(); });
+    flush();
+  }
+  LINES.forEach((l,li)=>{
+    const isW = l.單元==='__wl', sel = li===ED.line; if(l.單元==='__gs' && !sel) return;
+    const ds = [...new Set(LINES.flatMap(m=>m.點.map(p=>p[0])).concat(R.prof.map(p=>p.d)))].filter(d=>d>=0&&d<=R.L).sort((a,b)=>a-b);
+    const pts = ds.map(d=>`${X(d).toFixed(1)},${Y(zOf(R, LINES, l, d)).toFixed(1)}`).join(' ');
+    o.push(`<polyline points="${pts}" fill="none" stroke="${isW?'#1f6fd1':sel?'#c0392b':'#3a3a3a'}" stroke-width="${sel?2.6:1.3}" ${isW?'stroke-dasharray="8 5"':''} stroke-linejoin="round"/>`);
+    if(sel) o.push(`<polyline points="${l.點.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="#c0392b" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>`);
+  });
+  for(const sg of segs) o.push(`<polyline points="${sg.map(p=>`${X(p.d).toFixed(1)},${Y(p.z).toFixed(1)}`).join(' ')}" fill="none" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>`);
+  // 鑽孔
+  for(const h of R.holes){
+    const x = X(h.dist);
+    o.push(`<line x1="${x}" y1="${Y(h.zc)}" x2="${x}" y2="${Y(h.zc-h.depth)}" stroke="#222" stroke-width="5" opacity=".18"/>`);
+    for(const l of h.layers) o.push(`<rect x="${x-4}" y="${Y(h.zc-l.top)}" width="8" height="${Math.max(1,Y(h.zc-l.bot)-Y(h.zc-l.top))}" fill="url(#ep_${R.units.indexOf(l.unit)})" stroke="#222" stroke-width="0.8"/>`);
+    o.push(`<text x="${x}" y="${Y(h.zc)-8}" font-size="12" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(h.name)}</text>`);
+    if(h.wl!==null) o.push(`<path d="M${x-12},${Y(h.zc-h.wl)-9} h10 l-5,9 z" fill="#1f6fd1"/>`);
+  }
+  o.push('</g>');
+  // 節點
+  const sl = LINES[ED.line];
+  if(sl) sl.點.forEach((p,k)=> o.push(`<circle data-node="${k}" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="6" fill="#fff" stroke="#c0392b" stroke-width="2.2" style="cursor:${ED.mode==='drag'?'grab':ED.mode==='del'?'pointer':'crosshair'}"/>`));
+  // 圖例
+  let lx = W-EDPAD.r-8; const items = [['地表','#111',''],['地下水位','#1f6fd1','6 4']];
+  o.push('<g font-size="12">');
+  for(const [t,c,da] of items.reverse()){ const tw = textW(t,12); lx -= tw; o.push(`<text x="${lx}" y="${EDPAD.t+14}">${t}</text><line x1="${lx-26}" y1="${EDPAD.t+10}" x2="${lx-4}" y2="${EDPAD.t+10}" stroke="${c}" stroke-width="2" ${da?`stroke-dasharray="${da}"`:''}/>`); lx -= 40; }
+  o.push(`<text x="${EDPAD.l+8}" y="${EDPAD.t+14}" fill="#c0392b" font-weight="700">編輯中：${esc(sl?sl.名稱:'—')}</text></g>`);
+  o.push('</svg>');
+  el.innerHTML = o.join('');
+}
+function edSnap(v){ const g0 = num($('edGrid').value); return g0 ? Math.round(v/g0)*g0 : v; }
+(function initEditor(){
+  const el = $('edCanvas'); let drag = null, pan = null;
+  const loc = ev => { const r = el.getBoundingClientRect(); return {px: ev.clientX-r.left, py: ev.clientY-r.top}; };
+  el.addEventListener('pointerdown', ev=>{
+    if(!RES || RES.err || !ED.view) return;
+    const t = ev.target.closest('[data-node]'), p = loc(ev), M = edMap();
+    if(ED.mode==='drag' && t){ needManual(); drag = +t.dataset.node; el.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }
+    if(ED.mode==='del' && t){
+      const lines = needManual(), pts = lines[ED.line].點;
+      if(pts.length<=2) return alert('一條線至少要 2 個點');
+      pts.splice(+t.dataset.node,1); edRender(); render(); return;
+    }
+    if(ED.mode==='add' && !t){
+      const d = edSnap(M.D(p.px)), z = edSnap(M.Z(p.py)); if(d<0 || d>RES.L) return;
+      const lines = needManual(); if(!lines[ED.line]) return;
+      const pts = lines[ED.line].點; pts.push([+d.toFixed(2), +z.toFixed(2)]); pts.sort((a,b)=>a[0]-b[0]); edRender(); render(); return;
+    }
+    pan = {px:p.px, py:p.py, v:Object.assign({}, ED.view)}; el.setPointerCapture(ev.pointerId); el.style.cursor = 'grabbing';
+  });
+  el.addEventListener('pointermove', ev=>{
+    if(!RES || RES.err || !ED.view) return;
+    const p = loc(ev), M = edMap();
+    $('edXY').textContent = `x = ${M.D(p.px).toFixed(2)} m　z = ${M.Z(p.py).toFixed(2)} m`;
+    if(drag!==null){
+      const pts = S.剖面[S.目前剖面].界線[ED.line].點;
+      const lo = drag>0 ? pts[drag-1][0]+0.01 : 0, hi = drag<pts.length-1 ? pts[drag+1][0]-0.01 : RES.L;
+      pts[drag] = [+Math.min(hi, Math.max(lo, edSnap(M.D(p.px)))).toFixed(2), +edSnap(M.Z(p.py)).toFixed(2)];
+      edRender(); return;
+    }
+    if(pan){
+      const v = pan.v, k = (v.d1-v.d0)/(M.W-EDPAD.l-EDPAD.r), kz = (v.z1-v.z0)/(M.H-EDPAD.t-EDPAD.b);
+      const dd = (p.px-pan.px)*k, dz = (p.py-pan.py)*kz;
+      ED.view = {d0:v.d0-dd, d1:v.d1-dd, z0:v.z0+dz, z1:v.z1+dz}; edRender();
+    }
+  });
+  const end = ()=>{ if(drag!==null){ drag = null; render(); } pan = null; el.style.cursor = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', ev=>{
+    if(!ED.view) return; ev.preventDefault();
+    const p = loc(ev), M = edMap(), f = ev.deltaY>0 ? 1.18 : 1/1.18, d = M.D(p.px), z = M.Z(p.py), v = ED.view;
+    ED.view = {d0: d-(d-v.d0)*f, d1: d+(v.d1-d)*f, z0: z-(z-v.z0)*f, z1: z+(v.z1-z)*f}; edRender();
+  }, {passive:false});
+  window.addEventListener('resize', ()=>edRender());
+})();
+
+/* 界線座標匯出：地表＋各界線（只留地表以下的部分），x 從 0 起算 */
+function simplify(pts, tol){
+  if(pts.length<3) return pts;
+  const keep = new Array(pts.length).fill(false); keep[0] = keep[pts.length-1] = true;
+  const st = [[0, pts.length-1]];
+  while(st.length){
+    const [a,b] = st.pop(); let md = 0, mi = -1;
+    const [x1,y1]=pts[a], [x2,y2]=pts[b], L = Math.hypot(x2-x1,y2-y1)||1;
+    for(let i=a+1;i<b;i++){ const d = Math.abs((y2-y1)*pts[i][0]-(x2-x1)*pts[i][1]+x2*y1-y2*x1)/L; if(d>md){ md=d; mi=i; } }
+    if(md>tol){ keep[mi]=true; st.push([a,mi],[mi,b]); }
+  }
+  return pts.filter((_,i)=>keep[i]);
+}
+function coordText(R){
+  const tol = num(S.設定.SSA簡化) ?? 0.2;   // 座標匯出簡化
+  const gpts = simplify(R.prof.filter(p=>!isNaN(p.z)).map(p=>[p.d, p.z]), tol);
+  const fmt2 = v => (+v).toFixed(2);
+  let t = `# ${R.sec.名稱} 剖面（${R.sec.起點標註||'A'}→${R.sec.終點標註||"A'"}），x＝水平距離 m、z＝高程 m\n# 每段一條線，可整段貼到邊坡穩定分析軟體各線的座標欄\n\n# 地表線\n` + gpts.map(p=>`${fmt2(p[0])}\t${fmt2(p[1])}`).join('\n') + '\n';
+  const LS = getLines(R);
+  for(const l of LS){
+    if(l.單元==='__gs') continue;
+    const dense = [...new Set(LS.flatMap(m=>m.點.map(p=>p[0])).concat(gpts.map(p=>p[0])))].filter(d=>d>=0&&d<=R.L).sort((a,b)=>a-b)
+      .map(d=>[d, zOf(R, LS, l, d)]);
+    t += `\n# ${l.單元==='__wl'?'地下水位線':l.名稱}\n` + simplify(dense, tol).map(p=>`${fmt2(p[0])}\t${fmt2(p[1])}`).join('\n') + '\n';
+  }
+  return t;
+}
+function dlCoord(){ if(!needRes()) return; download(`${safeName(RES.sec.名稱)}_界線座標.txt`, new Blob(['﻿'+coordText(RES).replace(/\n/g,'\r\n')], {type:'text/plain'})); }
+async function copyCoord(){ if(!needRes()) return; try{ await navigator.clipboard.writeText(coordText(RES)); alert('已複製到剪貼簿'); }catch(e){ alert('瀏覽器不允許複製，請改用下載'); } }
+
+/* 位態表 */
+function renderAtt(){
+  const units = allUnits(), box = $('attTbl'); if(!box) return;
+  if(box.contains(document.activeElement)) return;   // 正在輸入時不重畫，離開欄位再更新
+  for(const u of units) if(!S.位態.find(r=>r.地層===u)) S.位態.push({地層:u, 走向:'', 傾角:'', 延伸:''});
+  S.位態.forEach(migrateAtt);
+  const R = RES && !RES.err ? RES : null;
+  let h = '<tr><th>地層</th><th>走向</th><th>傾角</th><th>孔外延伸</th><th>本剖面視傾角</th></tr>';
+  S.位態.forEach((r,i)=>{
+    if(!units.includes(r.地層)) return;
+    const att = parseAttitude(r.走向, r.傾角);
+    let ap = '';
+    if(att && R){ const s = appSlope(att, R.az), a = Math.atan(Math.abs(s))*180/Math.PI; ap = a<0.05 ? '水平' : `${a.toFixed(1)}° 往${s<0?(R.sec.終點標註||"A'"):(R.sec.起點標註||'A')}下傾`; }
+    else if(r.走向 || r.傾角) ap = '<span style="color:#b42318">格式看不懂</span>';
+    h += `<tr><td>${esc(r.地層)}</td><td><input value="${esc(r.走向)}" data-i="${i}" data-k="走向" placeholder="N30E"></td><td><input value="${esc(r.傾角)}" data-i="${i}" data-k="傾角" placeholder="20SE" style="min-width:50px"></td>
+      <td><select data-i="${i}" data-k="延伸">${[['','自動'],['位態','依位態'],['等厚','平行地表'],['水平','水平']].map(([v,t])=>`<option value="${v}"${(r.延伸||'')===v?' selected':''}>${t}</option>`).join('')}</select></td><td style="font-size:12px">${ap}</td></tr>`;
+  });
+  box.innerHTML = h;
+  box.querySelectorAll('input,select').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input', ()=>{ S.位態[+el.dataset.i][el.dataset.k] = el.value; render(); }));
+  box.querySelectorAll('input').forEach(el=>el.addEventListener('blur', ()=>setTimeout(renderAtt, 0)));
+}
+
+/* 試驗資料（SPT-N、RQD） */
+const TEST_COLS = ['孔號','試樣名稱','深度自','深度至','N值','RQD'];
+const RATE_COLS = ['孔號','深度自','深度至','取樣率'];
+function renderTests(){
+  S.試驗.forEach(migrateTest);
+  let h = '<tr>' + TEST_COLS.map(c=>`<th>${c}</th>`).join('') + '<th></th></tr>';
+  S.試驗.forEach((r,i)=>{ h += '<tr>' + TEST_COLS.map(c=>`<td><input value="${esc(r[c]??'')}" data-i="${i}" data-c="${c}"></td>`).join('') + `<td class="x" onclick="S.試驗.splice(${i},1);renderTests();render()">×</td></tr>`; });
+  $('testTbl').innerHTML = h;
+  $('testTbl').querySelectorAll('input').forEach(el=>el.addEventListener('input', ()=>{ S.試驗[+el.dataset.i][el.dataset.c] = el.value; render(); }));
+  blankRows('testTbl', S.試驗, TEST_COLS, ()=>({孔號:S.目前孔||'',試樣名稱:'',深度自:'',深度至:'',N值:'',RQD:''}), renderTests);
+}
+function addTest(){ S.試驗.push({孔號:S.目前孔||'',試樣名稱:'',深度自:'',深度至:'',N值:'',RQD:''}); renderTests(); }
+function rateHoles(){
+  const hs = [...colHoles().keys()];
+  for(const r of S.鑽孔位置){ const k=String(r.孔號||'').trim(); if(k && !hs.includes(k)) hs.push(k); }
+  for(const r of S.取樣率){ const k=String(r.孔號||'').trim(); if(k && !hs.includes(k)) hs.push(k); }
+  return hs;
+}
+function renderRates(){
+  const hs = rateHoles(), hi = $('qRateHole');
+  $('holeDL').innerHTML = hs.map(k=>`<option value="${esc(k)}">`).join('');
+  if(!hi.value && document.activeElement!==hi) hi.value = (hs.includes(S.目前孔) ? S.目前孔 : hs[0]) || '';
+  const h = hi.value.trim(), nh = normHole(h), bt = holeBottom(h);
+  const mine = S.取樣率.map((r,i)=>({r,i})).filter(o=>normHole(o.r.孔號)===nh);
+  const maxRec = Math.max(0, ...mine.map(o=>num(o.r.深度至) ?? ((num(o.r.深度自)??-1)+1)));
+  const N = Math.max(Math.ceil(bt - 1e-9), Math.ceil(maxRec), bt ? 0 : 10);
+  // 已有紀錄＋沒有紀錄的整數公尺空格
+  const covered = d => mine.some(o=>{ const a=num(o.r.深度自); if(a===null) return false; const b=num(o.r.深度至)??a+1; return d>=a-1e-6 && d<b-1e-6; });
+  const rows = mine.map(o=>({a:num(o.r.深度自), i:o.i}));
+  for(let d=0; d<N; d++) if(!covered(d)) rows.push({a:d, v:true});
+  rows.sort((p,q)=>(p.a??-1)-(q.a??-1));
+  $('qRateInfo').textContent = !h ? '先選孔號' : (bt ? `孔底 ${g(bt)} m，已填 ${mine.filter(o=>String(o.r.取樣率??'').trim()!=='').length} 格` : '查不到孔深，先列 10 格');
+  let t = '<tr><th>深度自</th><th>深度至</th><th>取樣率 %</th><th></th></tr>';
+  if(!h) t += '<tr><td colspan="4" class="hint">上面先選或打孔號</td></tr>';
+  else for(const o of rows){
+    if(o.v) t += `<tr data-v="${o.a}"><td class="dz">${g(o.a)}</td><td class="dz">${g(o.a+1)}</td><td><input data-c="取樣率" inputmode="decimal"></td><td></td></tr>`;
+    else { const r = S.取樣率[o.i];
+      t += `<tr data-i="${o.i}"><td><input data-c="深度自" value="${esc(r.深度自??'')}"></td><td><input data-c="深度至" value="${esc(r.深度至??'')}"></td><td><input data-c="取樣率" inputmode="decimal" value="${esc(r.取樣率??'')}"></td><td class="x" title="刪除" data-del="${o.i}">×</td></tr>`; }
+  }
+  const tb = $('rateTbl'); tb.innerHTML = t;
+  if(!tb._bound){ tb._bound = 1;
+    tb.addEventListener('input', e=>{
+      const el = e.target, tr = el.closest('tr'); if(!tr) return;
+      const hole = $('qRateHole').value.trim();
+      if(tr.dataset.v!==undefined){ const a = +tr.dataset.v; S.取樣率.push({孔號:hole, 深度自:String(a), 深度至:String(a+1), 取樣率:el.value}); tr.dataset.i = S.取樣率.length-1; delete tr.dataset.v;
+        tr.cells[3].className='x'; tr.cells[3].textContent='×'; tr.cells[3].dataset.del = tr.dataset.i; }
+      else S.取樣率[+tr.dataset.i][el.dataset.c] = el.value;
+      render(); qRateInfoOnly();
+    });
+    tb.addEventListener('focusout', e=>{ if(e.target.dataset.c!=='取樣率') setTimeout(()=>{ if(!tb.contains(document.activeElement)) renderRates(); }, 50); });
+    tb.addEventListener('click', e=>{ const d = e.target.dataset && e.target.dataset.del; if(d!==undefined){ S.取樣率.splice(+d,1); renderRates(); render(); } });
+    tb.addEventListener('keydown', e=>{
+      const el = e.target; if(el.tagName!=='INPUT' || !['Enter','ArrowDown','ArrowUp'].includes(e.key)) return;
+      const ins = [...tb.querySelectorAll(`input[data-c="${el.dataset.c}"]`)], k = ins.indexOf(el); e.preventDefault();
+      const n = e.key==='ArrowUp' ? ins[k-1] : ins[k+1];
+      if(n){ n.focus(); n.select(); }
+      else if(e.key==='Enter'){ const tr = el.closest('tr'); const a = tr.dataset.v!==undefined ? +tr.dataset.v : (num(S.取樣率[+tr.dataset.i].深度至) ?? 0);
+        const r = document.createElement('tr'); const nx = tr.dataset.v!==undefined ? a+1 : a; r.dataset.v = nx;
+        r.innerHTML = `<td class="dz">${g(nx)}</td><td class="dz">${g(nx+1)}</td><td><input data-c="取樣率" inputmode="decimal"></td><td></td>`; tr.after(r); r.querySelector('input').focus(); }
+    });
+  }
+}
+function qRateInfoOnly(){ const h=$('qRateHole').value.trim(), bt=holeBottom(h), nh=normHole(h); if(bt) $('qRateInfo').textContent = `孔底 ${g(bt)} m，已填 ${S.取樣率.filter(r=>normHole(r.孔號)===nh && String(r.取樣率??'').trim()!=='').length} 格`; }
+function addRate(){ renderRates(); const i = [...$('rateTbl').querySelectorAll('tr[data-v] input')][0]; if(i) i.focus(); }
+/* ---------- 地層搜尋下拉 ---------- */
+function strataOptions(){
+  const out = [], seen = new Set();
+  const add = (v, sub, grp) => { v = String(v||'').trim(); if(!v || seen.has(v)) return; seen.add(v); out.push({v, sub, grp}); };
+  for(const c of allCodes()) add(c, (S.圖例[c]&&S.圖例[c].名稱!==c)?S.圖例[c].名稱:'', '已使用');
+  for(const c of Object.keys(S.圖例)) add(c, S.圖例[c].名稱!==c?S.圖例[c].名稱:'', '已使用');
+  for(const [n,cat] of CGS) for(const p of n.split('；')) add(p.trim(), cat.replace(/（.*?）/g,''), '地調所圖元');
+  return out;
+}
+const CB = {el:null, items:[], k:0};
+function comboOpen(el){
+  CB.el = el; const q = el.value.trim(), all = strataOptions();
+  let items;
+  if(!q) items = all;
+  else { const a = all.filter(o=>o.v.startsWith(q)), b = all.filter(o=>!o.v.startsWith(q) && (o.v.includes(q) || (o.sub||'').includes(q))); items = a.concat(b.map(o=>({...o, grp:'包含「'+q+'」'}))); }
+  CB.items = items; CB.k = 0;
+  const box = $('combo');
+  if(!items.length){ box.style.display='none'; return; }
+  let h = '', g = null;
+  items.forEach((o,i)=>{ if(o.grp!==g){ g=o.grp; h += `<div class="sep">${esc(g)}</div>`; } h += `<div class="o${i===0?' on':''}" data-k="${i}"><span>${esc(o.v)}</span><small>${esc(o.sub||'')}</small></div>`; });
+  box.innerHTML = h;
+  const r = el.getBoundingClientRect();
+  box.style.left = r.left+'px'; box.style.minWidth = Math.max(220, r.width)+'px'; box.style.display = 'block';
+  const below = innerHeight - r.bottom;
+  if(below < 200 && r.top > below){ box.style.top=''; box.style.bottom = (innerHeight - r.top + 2)+'px'; }
+  else { box.style.bottom=''; box.style.top = (r.bottom+2)+'px'; }
+  box.scrollTop = 0;
+}
+function comboClose(){ $('combo').style.display='none'; CB.el=null; }
+function comboPick(i){
+  const o = CB.items[i], el = CB.el; if(!o || !el) return;
+  el.value = o.v; comboClose(); el.dispatchEvent(new Event('change', {bubbles:true}));
+}
+function comboMove(d){
+  const box = $('combo'); if(box.style.display!=='block' || !CB.items.length) return;
+  CB.k = Math.max(0, Math.min(CB.items.length-1, CB.k+d));
+  box.querySelectorAll('div.o').forEach(x=>x.classList.toggle('on', +x.dataset.k===CB.k));
+  const on = box.querySelector(`div.o[data-k="${CB.k}"]`); if(on) on.scrollIntoView({block:'nearest'});
+}
+document.addEventListener('focusin', e=>{ if(e.target.dataset && e.target.dataset.combo) comboOpen(e.target); });
+document.addEventListener('input', e=>{ if(e.target===CB.el) comboOpen(e.target); });
+document.addEventListener('focusout', e=>{ if(e.target===CB.el) setTimeout(()=>{ if(document.activeElement!==CB.el) comboClose(); }, 120); });
+document.addEventListener('keydown', e=>{
+  if(!CB.el || e.target!==CB.el || $('combo').style.display!=='block') return;
+  if(e.key==='ArrowDown'){ e.preventDefault(); comboMove(1); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); comboMove(-1); }
+  else if(e.key==='Enter' || (e.key==='Tab' && CB.el.value.trim() && !CB.items.some(o=>o.v===CB.el.value.trim()))){ if(e.key==='Enter') e.preventDefault(); comboPick(CB.k); }
+  else if(e.key==='Escape'){ comboClose(); }
+});
+document.addEventListener('mousedown', e=>{ const o = e.target.closest && e.target.closest('#combo div.o'); if(o){ e.preventDefault(); comboPick(+o.dataset.k); } });
+window.addEventListener('scroll', e=>{ if(CB.el && e.target!==$('combo')) comboClose(); }, true);
+
+/* ---------- 取樣率快速輸入 ---------- */
+function holeBottom(h){
+  const nh = normHole(h); let b = 0;
+  for(const r of S.鑽孔位置) if(normHole(r.孔號)===nh && num(r.孔深)) b = Math.max(b, num(r.孔深));
+  const lays = colHoles().get(h); if(lays) b = Math.max(b, ...lays.map(l=>l.底));
+  return b;
+}
+function parseRateVals(txt, start, step, bottom){
+  const out = []; const toks = String(txt).replace(/[，、；;]/g,' ').split(/[\s,]+/).filter(Boolean);
+  for(const t of toks){
+    const m = t.match(/^([\d.]+)%?\s*[*xX×]\s*(\d*)$/);
+    if(m){ const v = m[1]; let n = m[2]===''? Math.ceil((bottom - (start+out.length*step))/step - 1e-9) : +m[2]; for(let k=0;k<n;k++) out.push(v); }
+    else out.push(t.replace('%',''));
+  }
+  return out;
+}
+function qRateFirstEmpty(h){
+  const nh = normHole(h); const filled = new Set(S.取樣率.filter(r=>normHole(r.孔號)===nh && String(r.取樣率??'').trim()!=='').map(r=>num(r.深度自)));
+  let d = 0; while(filled.has(d)) d++; return d;
+}
+function qRatePreview(){
+  const h = $('qRateHole').value.trim(); if(!h){ $('qRateMsg').textContent = '先在上面選孔號'; return; }
+  const st = qRateFirstEmpty(h), v = parseRateVals($('qRateVals').value, st, 1, holeBottom(h));
+  $('qRateMsg').textContent = v.length ? `會填 ${g(st)}～${g(st+v.length)} m，共 ${v.length} 格` : `會從 ${g(st)} m 開始填`;
+}
+function qRateApply(){
+  const h = $('qRateHole').value.trim(); if(!h){ $('qRateMsg').textContent = '先在上面選孔號'; return; }
+  const nh = normHole(h), st = qRateFirstEmpty(h), v = parseRateVals($('qRateVals').value, st, 1, holeBottom(h));
+  if(!v.length){ $('qRateMsg').textContent = '框內還沒有數字'; return; }
+  v.forEach((x,k)=>{ const a = st+k; const old = S.取樣率.find(r=>normHole(r.孔號)===nh && num(r.深度自)===a);
+    if(old){ old.取樣率 = x; if(num(old.深度至)===null) old.深度至 = String(a+1); } else S.取樣率.push({孔號:h, 深度自:String(a), 深度至:String(a+1), 取樣率:x}); });
+  $('qRateVals').value = ''; $('qRateMsg').textContent = `已填入 ${v.length} 格`;
+  renderRates(); render();
+}
+function ratesFor(h){
+  const nh = normHole(h);
+  return S.取樣率.filter(r=>normHole(r.孔號)===nh && num(r.深度自)!==null).map(r=>{ const a = num(r.深度自), b = num(r.深度至) ?? a+1; return {a, b, v: String(r.取樣率??'').trim().replace('%','')}; }).sort((x,y)=>x.a-y.a);
+}
+function migrateTest(r){
+  if(r.深度!==undefined && r.深度自===undefined){
+    const m = String(r.深度).match(/(-?\d+(?:\.\d+)?)\s*(?:[~～\-－]\s*(\d+(?:\.\d+)?))?/);
+    r.深度自 = m ? m[1] : ''; r.深度至 = m && m[2] ? m[2] : ''; delete r.深度;
+  }
+  if(r.取樣率 && !r._移){ S.取樣率.push({孔號:r.孔號, 深度自:r.深度自, 深度至:r.深度至, 取樣率:r.取樣率}); }
+  delete r.取樣率; r._移 = 1;
+  for(const k of ['試樣名稱','深度自','深度至','N值','RQD']) r[k] ??= '';
+  return r;
+}
+function testsFor(h){
+  const nh = normHole(h), out = [];
+  for(const r of S.試驗){
+    if(normHole(r.孔號)!==nh) continue;
+    migrateTest(r);
+    const a = num(r.深度自); if(a===null) continue;
+    const b = num(r.深度至);
+    const ns = String(r.N值??'').trim(), nv = num(ns.replace(/^>/,'').split('/')[0]);
+    out.push({a, b, mid: b!==null ? (a+b)/2 : a, N: nv, Nraw: ns, refusal: /\/|>/.test(ns) || (nv!==null && nv>=50), RQD: num(String(r.RQD??'').replace('%','')), name: String(r.試樣名稱??'').trim()});
+  }
+  return out.sort((x,y)=>x.mid-y.mid);
+}
+
+/* 左側分頁 */
+function showLeft(t){
+  document.querySelectorAll('.inp [data-g]').forEach(c=>c.classList.toggle('hide', c.dataset.g!==t));
+  document.querySelectorAll('.ltabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+  if(t==='col') showTab('col'); else if(t==='sec' || t==='base') showTab('sec');
+  S._左分頁 = t;
+}
+function bindSecCur(){
+  const sec = S.剖面[S.目前剖面]; if(!sec) return;
+  $('c_ve').value = sec.垂直誇大 ?? 1;
+  const sc = num(S.設定.水平比例尺分母), ve = num(sec.垂直誇大)||1;
+  $('c_vscale').textContent = sc ? `垂直比例尺 1:${g(sc/ve)}` : '';
+}
+
+
+/* =====================================================================
+   CSV／貼上
+   ===================================================================== */
+async function decodeText(buf){
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(buf).replace(/^﻿/,''); }
+  catch(e){ return new TextDecoder('big5').decode(buf); }
+}
+function parseDelimited(text){
+  const delim = text.split('\n')[0].includes('\t') ? '\t' : ',';
+  const rows = []; let row = [], cur = '', q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"'; i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q = true;
+    else if(c===delim){ row.push(cur); cur=''; }
+    else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; }
+    else if(c!=='\r') cur += c;
+  }
+  if(cur!=='' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(c=>c.trim()!==''));
+}
+const ALIAS = {
+  孔號:['孔號','鑽孔編號','孔名','hole','id','編號'],
+  X:['x','twd97_x','e','東距','x座標','twd97x'],
+  Y:['y','twd97_y','n','北距','y座標','twd97y'],
+  孔口高程:['孔口高程','高程','z','孔口高程(m)','孔口標高'],
+  孔深:['孔深','鑽孔深度','孔深(m)','深度'],
+  地下水位深度:['地下水位深度','水位深度','地下水位','水位深度(m)','地下水位(m)'],
+  頂深:['頂深','頂部深度','from','頂深(m)','起深'],
+  底深:['底深','底部深度','to','底深(m)','止深'],
+  地層:['地層','岩性','地層名稱','土層'],
+  描述:['描述','說明','岩性描述','地層描述'],
+  深度:['深度','深度(m)','depth','試驗深度'], 取樣率:['取樣率','取樣率(%)','回收率','岩心採取率','tcr','recovery'], 試樣名稱:['試樣名稱','試樣','試樣編號','樣品編號','sample'], 深度自:['深度自','自','貫入深度自','from','起'], 深度至:['深度至','至','貫入深度至','to','迄'], N值:['n值','n','spt-n','spt','spt n'], RQD:['rqd','rqd(%)','rqd%'], 名稱:['名稱','標註','name'], 顏色:['顏色','color'], 線型:['線型','型式','類型','style'],
+};
+function rowsToObjects(rows, cols){
+  if(!rows.length) return [];
+  const head = rows[0].map(h=>h.trim().toLowerCase());
+  const map = {}; let hasHead = false;
+  for(const c of cols){ const k = head.findIndex(h => ALIAS[c].includes(h)); if(k>=0){ map[c]=k; hasHead=true; } }
+  if(!hasHead) cols.forEach((c,i)=>map[c]=i);
+  const body = hasHead ? rows.slice(1) : rows;
+  return body.map(r => { const o={}; for(const c of cols) o[c] = map[c]!==undefined ? (r[map[c]]||'').trim() : ''; return o; });
+}
+let csvTarget = 'holes';
+function importCsv(t){ csvTarget = t; $('csvIn').click(); }
+async function readCsvFile(el){
+  const f = el.files[0]; el.value=''; if(!f) return;
+  const rows = parseDelimited(await decodeText(await f.arrayBuffer()));
+  setRows(csvTarget, rowsToObjects(rows, csvTarget==='rates'?RATE_COLS:csvTarget==='tests'?TEST_COLS:csvTarget==='marks'?MARK_COLS:csvTarget==='holes'?HOLE_COLS:LAY_COLS));
+}
+async function readCsvAuto(f){
+  const rows = parseDelimited(await decodeText(await f.arrayBuffer()));
+  const head = (rows[0]||[]).map(h=>h.trim().toLowerCase());
+  const isLay = head.some(h=>ALIAS.頂深.includes(h)||ALIAS.地層.includes(h));
+  setRows(isLay?'layers':'holes', rowsToObjects(rows, isLay?LAY_COLS:HOLE_COLS));
+}
+function pasteRows(t){
+  const ta = $(t==='rates'?'pasteRates':t==='tests'?'pasteTests':t==='marks'?'pasteMarks':t==='holes'?'pasteHoles':'pasteLayers');
+  setRows(t, rowsToObjects(parseDelimited(ta.value), t==='rates'?RATE_COLS:t==='tests'?TEST_COLS:t==='marks'?MARK_COLS:t==='holes'?HOLE_COLS:LAY_COLS));
+  ta.value='';
+}
+function setRows(t, objs){
+  if(t==='rates') S.取樣率 = objs; else if(t==='tests') S.試驗 = objs; else if(t==='marks') S.標線 = objs; else if(t==='holes') S.鑽孔位置 = objs; else S.鑽孔地層 = objs;
+  renderTables(); render();
+}
+function addRow(t){
+  const cols = t==='holes'?HOLE_COLS:LAY_COLS; const o={}; cols.forEach(c=>o[c]='');
+  (t==='holes'?S.鑽孔位置:S.鑽孔地層).push(o); renderTables();
+}
+
+/* =====================================================================
+   表格
+   ===================================================================== */
+function renderTables(){
+  // 剖面
+  let h = '<tr><th>名稱</th><th>起</th><th>終</th><th>起點 X</th><th>起點 Y</th><th>終點 X</th><th>終點 Y</th><th>投影範圍 m</th><th>垂直誇大</th><th></th></tr>';
+  S.剖面.forEach((s,i)=>{
+    h += `<tr class="${i===S.目前剖面?'sel':''}" onclick="selSec(${i},event)">
+      <td><input value="${esc(s.名稱)}" data-s="${i}" data-k="名稱" style="min-width:56px"></td>
+      <td><input value="${esc(s.起點標註)}" data-s="${i}" data-k="起點標註" style="min-width:28px;width:34px"></td>
+      <td><input value="${esc(s.終點標註)}" data-s="${i}" data-k="終點標註" style="min-width:28px;width:34px"></td>
+      <td><input type="number" value="${s.起點[0]}" data-s="${i}" data-k="起點" data-j="0" style="min-width:84px"></td>
+      <td><input type="number" value="${s.起點[1]}" data-s="${i}" data-k="起點" data-j="1" style="min-width:92px"></td>
+      <td><input type="number" value="${s.終點[0]}" data-s="${i}" data-k="終點" data-j="0" style="min-width:84px"></td>
+      <td><input type="number" value="${s.終點[1]}" data-s="${i}" data-k="終點" data-j="1" style="min-width:92px"></td>
+      <td><input type="number" value="${s.投影範圍_m}" data-s="${i}" data-k="投影範圍_m" style="min-width:48px"></td>
+      <td><input type="number" value="${s.垂直誇大}" data-s="${i}" data-k="垂直誇大" step="0.5" style="min-width:44px"></td>
+      <td class="x" title="刪除" onclick="delSec(${i},event)">×</td></tr>`;
+  });
+  $('secTbl').innerHTML = h;
+  $('secTbl').querySelectorAll('input').forEach(el=>el.addEventListener('input', e=>{
+    const s = S.剖面[+el.dataset.s], k = el.dataset.k;
+    if(el.dataset.j!==undefined) s[k][+el.dataset.j] = el.value; else s[k] = el.value;
+    render();
+  }));
+  tbl('holeTbl', S.鑽孔位置, HOLE_COLS, 'holes');
+  tbl('layTbl', S.鑽孔地層, LAY_COLS, 'layers');
+  renderMarks(); renderHoles(); renderTests(); renderRates();
+}
+function renderMarks(){
+  let h = '<tr>' + MARK_COLS.map(c=>`<th>${c}</th>`).join('') + '<th></th></tr>';
+  S.標線.forEach((r,i)=>{
+    h += '<tr>' + MARK_COLS.map(c=> c==='線型'
+      ? `<td><select data-i="${i}" data-c="${c}">${['虛線','實線','點線','色帶','水位'].map(o=>`<option${(r[c]||'虛線')===o?' selected':''}>${o}</option>`).join('')}</select></td>`
+      : `<td><input value="${esc(r[c]??'')}" data-i="${i}" data-c="${c}"></td>`).join('') + `<td class="x" title="刪除" onclick="S.標線.splice(${i},1);renderMarks();render()">×</td></tr>`;
+  });
+  $('markTbl').innerHTML = h;
+  $('markTbl').querySelectorAll('input,select').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input', ()=>{ S.標線[+el.dataset.i][el.dataset.c] = el.value; render(); }));
+  blankRows('markTbl', S.標線, MARK_COLS, ()=>({孔號:'',深度:'',名稱:'',顏色:'',線型:'虛線'}), renderMarks);
+}
+function addMark(){ S.標線.push({孔號:S.目前孔||'',深度:'',名稱:'',顏色:'',線型:'虛線'}); renderMarks(); }
+function showTab(t){
+  for(const [k,id,b] of [['sec','tabSec','tabBtnSec'],['col','tabCol','tabBtnCol'],['edit','tabEdit','tabBtnEdit']]){ $(id).classList.toggle('hide', t!==k); $(b).classList.toggle('on', t===k); }
+  S._右分頁 = t;
+  if(t==='edit'){ edFull(); edRender(); }
+}
+function doRenderCol(){
+  renderHoles();
+  const hm = colHoles();
+  if(!hm.size){ $('pvBox').innerHTML = '<div class="hint">輸入鑽孔地層後，這裡會出現各孔柱狀圖。</div>'; $('legPv').innerHTML=''; return; }
+  const n = colPages(S.目前孔); S._頁 = Math.min(S._頁||0, n-1);
+  const P = columnSVG(S.目前孔, S._頁);
+  $('pvTitle').firstChild.textContent = `${S.目前孔} 柱狀圖預覽（${(P.W/CM).toFixed(1)} × ${(P.H/CM).toFixed(1)} cm）`;
+  $('pvBox').innerHTML = (n>1 ? `<div class="pager">${Array.from({length:n},(_,p)=>`<button class="${p===S._頁?'on':''}" onclick="S._頁=${p};doRenderCol()">第 ${p+1} 頁</button>`).join('')}</div>` : '') + P.svg;
+  $('legPv').innerHTML = legendSheetSVG().svg;
+}
+const KCFG = [['k_rate','取樣率'],['k_scale','比例尺'],['k_page','每頁深度'],['k_smp','取樣'],['k_spt','SPT'],['k_rqd','RQD'],['k_tw','試驗欄寬_cm'],['k_h','高度_cm'],['k_bot','繪圖深度'],['k_colw','柱寬_cm'],['k_descw','說明欄寬_cm'],['k_tick','刻度_m'],['k_fs','字級'],['k_dpi','dpi'],['k_title','標題'],
+  ['k_axis','刻度'],['k_head','表頭'],['k_code','代號'],['k_rng','說明深度'],['k_bd','界線深度'],['k_leg','圖例'],['k_wl','鑽孔表水位'],['k_frame','外框']];
+function bindColCfg(){
+  for(const [id,k] of KCFG){
+    const el = $(id);
+    if(el.type==='checkbox') el.checked = !!S.柱狀設定[k]; else el.value = S.柱狀設定[k] ?? '';
+    el.oninput = el.onchange = () => { S.柱狀設定[k] = el.type==='checkbox' ? el.checked : el.value; render(); };
+  }
+}
+/* 表格最後自動留空白列：沒資料時 3 列，有資料時 1 列；一打字就變成真的一列 */
+function cellHTML(c, v){
+  if(c==='線型') return `<select data-c="${c}">${['虛線','實線','點線','色帶','水位'].map(o=>`<option${(v||'虛線')===o?' selected':''}>${o}</option>`).join('')}</select>`;
+  return `<input value="${esc(v??'')}" data-c="${c}"${c==='地層'?' data-combo="strata" autocomplete="off" placeholder="打字搜尋"':''}>`;
+}
+function blankRows(id, arr, cols, blank, rerender){
+  const tb = $(id), body = tb.tBodies[0] || tb;
+  const add = () => { const tr = document.createElement('tr'); tr.className = 'vrow'; tr.innerHTML = cols.map(c=>`<td>${cellHTML(c, blank()[c])}</td>`).join('') + '<td></td>'; body.appendChild(tr); };
+  for(let k=0; k<(arr.length?1:3); k++) add();
+  tb._blank = {arr, cols, blank, rerender, add};
+  if(tb._vb) return; tb._vb = 1;
+  const h = e => {
+    const B = tb._blank, el = e.target, tr = el.closest('tr.vrow'); if(!tr || !el.dataset.c) return;
+    if(el.dataset.combo && e.type==='input') return;
+    if(tr.dataset.i===undefined){
+      const o = B.blank(); tr.querySelectorAll('[data-c]').forEach(x=>{ o[x.dataset.c] = x.value.trim(); });
+      B.arr.push(o); tr.dataset.i = B.arr.length-1;
+      const x = tr.lastElementChild; x.className='x'; x.textContent='×'; x.title='刪除'; x.onclick = () => { B.arr.splice(+tr.dataset.i,1); B.rerender(); render(); };
+      if(![...tb.querySelectorAll('tr.vrow')].some(r=>r.dataset.i===undefined)) B.add();
+    } else B.arr[+tr.dataset.i][el.dataset.c] = el.value.trim();
+    render(); if(el.dataset.combo && typeof renderLegend==='function') renderLegend();
+  };
+  tb.addEventListener('input', h); tb.addEventListener('change', h);
+}
+function tbl(id, arr, cols, t){
+  let h = '<tr>' + cols.map(c=>`<th>${c}</th>`).join('') + '<th></th></tr>';
+  arr.forEach((r,i)=>{
+    h += '<tr>' + cols.map(c=>`<td><input value="${esc(r[c]??'')}" data-i="${i}" data-c="${c}"${c==='地層'?' data-combo="strata" autocomplete="off" placeholder="打字搜尋"':''}></td>`).join('')
+       + `<td class="x" title="刪除" onclick="delRow('${t}',${i})">×</td></tr>`;
+  });
+  $(id).innerHTML = h;
+  $(id).querySelectorAll('input').forEach(el=>el.addEventListener(el.dataset.combo?'change':'input', ()=>{ arr[+el.dataset.i][el.dataset.c] = el.value.trim(); render(); if(el.dataset.combo && typeof renderLegend==='function') renderLegend(); }));
+  blankRows(id, arr, cols, ()=>Object.fromEntries(cols.map(c=>[c,''])), renderTables);
+}
+function delRow(t,i){ (t==='holes'?S.鑽孔位置:S.鑽孔地層).splice(i,1); renderTables(); render(); }
+function selSec(i,e){ if(e && e.target.tagName==='INPUT' && S.目前剖面===i) return; if(S.目前剖面!==i){ S.目前剖面=i; renderTables(); VIEW=null; ED.view=null; ED.line=0; render(); } }
+function delSec(i,e){ e.stopPropagation(); if(S.剖面.length<=1) return; S.剖面.splice(i,1); S.目前剖面=Math.min(S.目前剖面,S.剖面.length-1); renderTables(); render(); }
+function addSection(){
+  const n = S.剖面.length; const L = String.fromCharCode(65+n%26);
+  S.剖面.push({名稱:`${L}-${L}'`,起點標註:L,終點標註:L+"'",起點:['',''],終點:['',''],投影範圍_m:50,垂直誇大:1});
+  S.目前剖面 = n; renderTables(); render(); startPick('A');
+}
+
+/* 設定欄位綁定 */
+const CFG = [['c_rot','花紋順傾角'],['c_nox','界線不交錯'],['c_zmin','高程下限'],['c_zmax','高程上限'],['c_fill','地層填色'],['c_line','界線'],['c_wlline','水位線'],['c_grid','格線'],['c_ssatol','SSA簡化'],['c_scale','水平比例尺分母'],['c_width','剖面寬度_cm'],['c_step','取樣間距_m'],['c_collar','孔口高程'],['c_endtol','端點容許_m'],['c_colw','鑽孔柱寬_m'],['c_fs','字級'],['c_map','平面位置圖']];
+function bindCfg(){
+  for(const [id,k] of CFG){
+    const el = $(id);
+    if(el.type==='checkbox') el.checked = !!S.設定[k]; else el.value = S.設定[k] ?? '';
+    el.oninput = el.onchange = () => { S.設定[k] = el.type==='checkbox' ? el.checked : el.value; render(); };
+  }
+}
+let legSig = null;
+function renderColors(units){ const sig = JSON.stringify(units)+Object.keys(S.圖例).length; if(sig!==legSig){ legSig = sig; renderLegend(); } }
+function allUnits(){ const u=[]; for(const r of S.鑽孔地層){ const n=(r.地層||'').trim()||'未分類'; if(!u.includes(n)) u.push(n);} return u; }
+function unitColor(u){ return legendOf(u).底色; }
+
+/* =====================================================================
+   計算
+   ===================================================================== */
+function getHoles(){
+  const H = {};
+  for(const r of S.鑽孔位置){
+    const n = (r.孔號||'').trim(); if(!n) continue;
+    H[n] = {name:n, x:num(r.X), y:num(r.Y), z:num(r.孔口高程), depth:num(r.孔深), wl:num(r.地下水位深度), layers:[]};
+  }
+  const orphan = new Set();
+  for(const r of S.鑽孔地層){
+    const n = (r.孔號||'').trim(); if(!n) continue;
+    if(!H[n]){ orphan.add(n); continue; }
+    const t = num(r.頂深), b = num(r.底深); if(t===null || b===null) continue;
+    H[n].layers.push({top:t, bot:b, unit:(r.地層||'').trim()||'未分類', desc:r.描述||''});
+  }
+  for(const h of Object.values(H)){
+    h.layers.sort((a,b)=>a.top-b.top);
+    if(h.depth===null) h.depth = h.layers.length ? Math.max(...h.layers.map(l=>l.bot)) : 0;
+  }
+  return {holes:Object.values(H), orphan:[...orphan]};
+}
+
+function compute(sec){
+  const warn = [];
+  const A = [num(sec.起點[0]), num(sec.起點[1])], B = [num(sec.終點[0]), num(sec.終點[1])];
+  if(A.includes(null) || B.includes(null)) return {err:'請輸入或在平面圖上點選剖面線起終點座標'};
+  const L = Math.hypot(B[0]-A[0], B[1]-A[1]);
+  if(L < 1) return {err:'起點與終點太近'};
+  const az = azimuth(B[0]-A[0], B[1]-A[1]);
+  const dz = (x,y) => DEM ? demSample(DEM,x,y) : NaN;
+  const step = num(S.設定.取樣間距_m) || (DEM ? Math.max(DEM.dx/2, 0.5) : Math.max(L/400, 0.25));
+  const n = Math.max(Math.ceil(L/step)+1, 2);
+  const prof = [];
+  let nan = 0;
+  for(let i=0;i<n;i++){
+    const d = L*i/(n-1), x = A[0]+(B[0]-A[0])*d/L, y = A[1]+(B[1]-A[1])*d/L, z = dz(x,y);
+    if(isNaN(z)) nan++;
+    prof.push({d,x,y,z});
+  }
+  if(DEM && nan===n) return {err:'剖面線完全落在 DEM 範圍外，請檢查座標'};
+  if(DEM && nan) warn.push(`剖面有 ${nan} 個取樣點落在 DEM 外或無資料，地形線會斷開`);
+
+  const ux = (B[0]-A[0])/L, uy = (B[1]-A[1])/L;
+  const maxOff = num(sec.投影範圍_m) ?? 50, endTol = num(S.設定.端點容許_m) || 0;
+  const {holes:all, orphan} = getHoles();
+  if(orphan.length) warn.push(`地層表有孔號在位置表找不到：${orphan.join('、')}`);
+  const used = [], skipped = [];
+  for(const h of all){
+    if(h.x===null || h.y===null){ skipped.push([h.name,'缺座標']); continue; }
+    const px = h.x-A[0], py = h.y-A[1];
+    const t = px*ux + py*uy, off = ux*py - uy*px;
+    if(t < -endTol || t > L+endTol){ skipped.push([h.name, `投影位置 ${t.toFixed(1)} m 超出剖面範圍`]); continue; }
+    if(Math.abs(off) > maxOff){ skipped.push([h.name, `偏距 ${Math.abs(off).toFixed(1)} m 大於 ${maxOff} m`]); continue; }
+    const zHole = dz(h.x, h.y), zProj = dz(A[0]+ux*t, A[1]+uy*t);
+    let zc = h.z, src = '鑽孔表';
+    if(zc===null){ zc = zHole; src = 'DEM（孔位）'; }
+    if(S.設定.孔口高程==='貼齊地形' && !isNaN(zProj)){ zc = zProj; src = 'DEM（投影點）'; }
+    if(zc===null || isNaN(zc)){ skipped.push([h.name, DEM ? '取不到孔口高程' : '沒有 DEM，孔口高程要填']); continue; }
+    if(!isNaN(zProj) && Math.abs(zc-zProj) > 2) warn.push(`${h.name} 孔口高程 ${zc.toFixed(2)} 與剖面投影點地形 ${zProj.toFixed(2)} 差 ${(zc-zProj>0?'+':'')}${(zc-zProj).toFixed(2)} m（偏距 ${Math.abs(off).toFixed(1)} m 造成）`);
+    used.push(Object.assign({}, h, {dist:t, offset:off, side: off>0?'左':'右', zc, src, zProj}));
+  }
+  used.sort((a,b)=>a.dist-b.dist);
+  // 地表：手動地表線優先；沒有 DEM 就用各孔孔口高程連線（孔外水平延伸）
+  const gsl = (sec.界線||[]).find(l=>l.單元==='__gs');
+  if(gsl && gsl.點.length>=2) prof.forEach(p=>{ p.z = lineAt(gsl.點, p.d); });
+  else if(!DEM){
+    if(!used.length) return {err: all.length ? '沒有 DEM 時，剖面線附近至少要有 1 孔，且「鑽孔位置」要填孔口高程（未投影原因：'+skipped.map(s=>s[0]+' '+s[1]).join('；')+'）' : '沒有 DEM 時，請先在「鑽孔」分頁填鑽孔位置（含孔口高程）'};
+    const gp = groundPtsFromHoles(used, L); prof.forEach(p=>{ p.z = lineAt(gp, p.d); });
+    warn.push('沒有 DEM：地表線用各孔孔口高程直線相連（孔外水平延伸），可到「界線編輯」選「地表線」手動修改');
+  }
+  const units = []; for(const h of used) for(const l of h.layers) if(!units.includes(l.unit)) units.push(l.unit);
+  const ve = num(sec.垂直誇大) || 1;
+  const zs = prof.filter(p=>!isNaN(p.z)).map(p=>p.z);
+  const lo = Math.min(...zs, ...used.map(h=>h.zc-h.depth)), hi = Math.max(...zs, ...used.map(h=>h.zc));
+  const span = Math.max(hi-lo, 1), ys = niceStep(span*1.3, 6);
+  const zmin = num(S.設定.高程下限) ?? Math.floor((lo-span*0.1)/ys)*ys, zmax = num(S.設定.高程上限) ?? Math.ceil((hi+span*0.18)/ys)*ys;
+  return {sec, A, B, L, az, step, n, prof, holes:used, skipped, units, ve, zmin, zmax, maxOff, warn};
+}
+
+/* =====================================================================
+   剖面圖 SVG
+   ===================================================================== */
+const PXCM = 96/2.54;
+function profileSVG(R, withMap, edit){
+  const C = S.設定, fs = num(C.字級) || 8, fpx = fs*96/72;
+  const scale = num(C.水平比例尺分母);
+  const wcm = scale ? R.L/scale*100 : (num(C.剖面寬度_cm) || 28);
+  const W = wcm*PXCM, H = (R.zmax-R.zmin)*R.ve*W/R.L;
+  const showMap = withMap && C.平面位置圖 && DEM;
+  const mapW = showMap ? Math.max(230, Math.min(340, H)) : 0;
+  const LM=78, TM=70, BM=150, GAP=70, RM=30;
+  const FW = LM + W + (showMap ? GAP + mapW : 40) + RM, FH = TM + Math.max(H, mapW) + BM;
+  const X = d => LM + d/R.L*W, Y = z => TM + (R.zmax-z)/(R.zmax-R.zmin)*H;
+  const mPerPx = (R.zmax-R.zmin)/H;
+  const o = [];
+  o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${FW.toFixed(0)}" height="${FH.toFixed(0)}" viewBox="0 0 ${FW.toFixed(1)} ${FH.toFixed(1)}" font-family="Microsoft JhengHei, PingFang TC, Noto Sans TC, sans-serif">`);
+  o.push(`<rect width="100%" height="100%" fill="#fff"/>`);
+  o.push(`<defs><clipPath id="cp"><rect x="${LM}" y="${TM}" width="${W}" height="${H}"/></clipPath>${patternDefs(R.units, 'sp_', rotMap(R, W/R.L, H/(R.zmax-R.zmin)))}</defs>`);
+  // 格線
+  const xs = niceStep(R.L,10), zst = niceStep(R.zmax-R.zmin,6);
+  if(C.格線===false) o.push('<g display="none">'); else o.push(`<g stroke="#d4d4d4" stroke-width="0.6">`);
+  for(let d=0; d<=R.L+1e-6; d+=xs) o.push(`<line x1="${X(d)}" y1="${TM}" x2="${X(d)}" y2="${TM+H}"/>`);
+  for(let z=Math.ceil(R.zmin/zst)*zst; z<=R.zmax+1e-6; z+=zst) o.push(`<line x1="${LM}" y1="${Y(z)}" x2="${LM+W}" y2="${Y(z)}"/>`);
+  o.push(`</g>`);
+  // 地形（分段，遇 NaN 斷開）
+  const segs = []; let cur = [];
+  for(const p of R.prof){ if(isNaN(p.z)){ if(cur.length) segs.push(cur); cur=[]; } else cur.push(p); }
+  if(cur.length) segs.push(cur);
+  o.push(`<g clip-path="url(#cp)">`);
+  ED.map = {LM, TM, W, H, L:R.L, zmin:R.zmin, zmax:R.zmax};
+  for(const s of segs){
+    const pts = s.map(p=>`${X(p.d).toFixed(2)},${Y(p.z).toFixed(2)}`).join(' ');
+    o.push(`<polygon points="${X(s[0].d).toFixed(2)},${TM+H} ${pts} ${X(s[s.length-1].d).toFixed(2)},${TM+H}" fill="#f3efe6"/>`);
+  }
+  const LINES = getLines(R);
+  if(C.地層填色!==false){
+    for(const p of fillPolys(R, LINES)){
+      const i = R.units.indexOf(p.u); if(i<0) continue;
+      const up = [], dn = [];
+      p.D.forEach((d,k)=>{ if(!isNaN(p.top[k]) && p.top[k] > p.bot[k]+0.001){ up.push(`${X(d).toFixed(2)},${Y(p.top[k]).toFixed(2)}`); dn.push(`${X(d).toFixed(2)},${Y(p.bot[k]).toFixed(2)}`); } else if(up.length){ o.push(`<polygon points="${up.join(' ')} ${dn.reverse().join(' ')}" fill="url(#sp_${i})" stroke="none"/>`); up.length = 0; dn.length = 0; } });
+      if(up.length) o.push(`<polygon points="${up.join(' ')} ${dn.reverse().join(' ')}" fill="url(#sp_${i})" stroke="none"/>`);
+    }
+  }
+  LINES.forEach((l,li)=>{
+    const isW = l.單元==='__wl'; if(l.單元==='__gs') return;
+    if(isW ? C.水位線===false : C.界線===false) return;
+    const ds = [...new Set(LINES.flatMap(m=>m.點.map(p=>p[0])).concat(R.prof.map(p=>p.d)))].filter(d=>d>=0&&d<=R.L).sort((a,b)=>a-b);
+    const pts = ds.map(d=>`${X(d).toFixed(2)},${Y(zOf(R, LINES, l, d)).toFixed(2)}`).join(' ');
+    const sel = edit && li===ED.line;
+    o.push(`<polyline points="${pts}" fill="none" stroke="${isW?'#1f6fd1':(sel?'#c0392b':'#333')}" stroke-width="${sel?2:1.1}" ${isW?'stroke-dasharray="8 4"':''} stroke-linejoin="round"/>`);
+  });
+  for(const s of segs){
+    const pts = s.map(p=>`${X(p.d).toFixed(2)},${Y(p.z).toFixed(2)}`).join(' ');
+    o.push(`<polyline points="${pts}" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/>`);
+  }
+  o.push(`</g>`);
+  if(edit && LINES[ED.line]){
+    LINES[ED.line].點.forEach((p,k)=> o.push(`<circle data-node="${k}" cx="${X(p[0]).toFixed(2)}" cy="${Y(p[1]).toFixed(2)}" r="5" fill="#fff" stroke="#c0392b" stroke-width="2" style="cursor:${ED.mode==='drag'?'grab':ED.mode==='del'?'not-allowed':'crosshair'}"/>`));
+  }
+  // 鑽孔
+  const colw = (num(C.鑽孔柱寬_m) || R.L*0.012)/R.L*W;
+  const minSep = (fs+1)*96/72;
+  for(const h of R.holes){
+    const x = X(h.dist);
+    for(const l of h.layers){
+      const y1 = Y(h.zc-l.top), y2 = Y(h.zc-l.bot);
+      o.push(`<rect x="${(x-colw/2).toFixed(2)}" y="${y1.toFixed(2)}" width="${colw.toFixed(2)}" height="${(y2-y1).toFixed(2)}" fill="url(#sp_${R.units.indexOf(l.unit)})" stroke="#000" stroke-width="0.7"><title>${esc(h.name)} ${g(l.top)}~${g(l.bot)} m ${esc(l.unit)} ${esc(l.desc)}</title></rect>`);
+    }
+    if(!h.layers.length) o.push(`<rect x="${x-colw/2}" y="${Y(h.zc)}" width="${colw}" height="${Y(h.zc-h.depth)-Y(h.zc)}" fill="#fff" stroke="#000" stroke-width="0.7"/>`);
+    // 深度字：擠在一起時往下錯開並拉引線
+    let prev = Y(h.zc) - minSep*0.3;
+    const tx = x + colw*1.6 + 2;
+    const marks = h.layers.length ? h.layers.map(l=>l.bot) : [h.depth];
+    for(const dep of marks){
+      const yt = Y(h.zc-dep), yl = Math.max(yt, prev+minSep); prev = yl;
+      if(yl-yt > 0.5) o.push(`<polyline points="${x+colw/2},${yt} ${tx-3},${yl}" fill="none" stroke="#555" stroke-width="0.5"/>`);
+      else o.push(`<line x1="${x+colw/2}" y1="${yt}" x2="${tx-3}" y2="${yt}" stroke="#555" stroke-width="0.5"/>`);
+      o.push(`<text x="${tx}" y="${yl}" font-size="${fpx-1}" dominant-baseline="middle">${g(dep)}</text>`);
+    }
+    const yTop = Y(h.zc);
+    o.push(`<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yTop-22}" stroke="#000" stroke-width="0.7"/>`);
+    o.push(`<text x="${x}" y="${yTop-24-fpx*1.25}" font-size="${fpx}" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(h.name)}</text>`);
+    o.push(`<text x="${x}" y="${yTop-26}" font-size="${fpx-1}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3">投影 ${Math.abs(h.offset).toFixed(0)} m（${h.side}）</text>`);
+    if(h.wl!==null){
+      const wy = Y(h.zc-h.wl), wx = x - colw/2 - 9;
+      o.push(`<path d="M${wx-5},${wy-8} L${wx+5},${wy-8} L${wx},${wy} Z" fill="#1f6fd1"/><line x1="${wx-7}" y1="${wy}" x2="${wx+7}" y2="${wy}" stroke="#1f6fd1" stroke-width="1"/>`);
+      o.push(`<text x="${wx-8}" y="${wy-4}" font-size="${fpx-1}" fill="#1f6fd1" text-anchor="end">${g(h.wl)}</text>`);
+    }
+  }
+  // 框與刻度
+  o.push(`<rect x="${LM}" y="${TM}" width="${W}" height="${H}" fill="none" stroke="#000" stroke-width="1"/>`);
+  o.push(`<g font-size="11">`);
+  for(let d=0; d<=R.L+1e-6; d+=xs){ o.push(`<line x1="${X(d)}" y1="${TM+H}" x2="${X(d)}" y2="${TM+H+5}" stroke="#000"/><text x="${X(d)}" y="${TM+H+18}" text-anchor="middle">${g(d)}</text>`); }
+  for(let z=Math.ceil(R.zmin/zst)*zst; z<=R.zmax+1e-6; z+=zst){
+    o.push(`<line x1="${LM-5}" y1="${Y(z)}" x2="${LM}" y2="${Y(z)}" stroke="#000"/><text x="${LM-8}" y="${Y(z)}" text-anchor="end" dominant-baseline="middle">${g(z)}</text>`);
+    o.push(`<line x1="${LM+W}" y1="${Y(z)}" x2="${LM+W+5}" y2="${Y(z)}" stroke="#000"/><text x="${LM+W+8}" y="${Y(z)}" dominant-baseline="middle">${g(z)}</text>`);
+  }
+  o.push(`</g>`);
+  o.push(`<text x="${LM+W/2}" y="${TM+H+40}" text-anchor="middle" font-size="13">水平距離 (m)</text>`);
+  o.push(`<text transform="translate(${LM-52},${TM+H/2}) rotate(-90)" text-anchor="middle" font-size="13">高程 (m)</text>`);
+  // 端點
+  const la = R.sec.起點標註||'A', lb = R.sec.終點標註||"A'";
+  o.push(`<text x="${LM+6}" y="${TM+20}" font-size="18" font-weight="bold">${esc(la)}</text><text x="${LM+6}" y="${TM+38}" font-size="13" font-weight="bold">${dir16(R.az+180)}</text>`);
+  o.push(`<text x="${LM+W-6}" y="${TM+20}" font-size="18" font-weight="bold" text-anchor="end">${esc(lb)}</text><text x="${LM+W-6}" y="${TM+38}" font-size="13" font-weight="bold" text-anchor="end">${dir16(R.az)}</text>`);
+  const title = R.sec.標題 || `${la}-${lb} 地質剖面底圖`;
+  o.push(`<text x="${LM+W/2}" y="34" text-anchor="middle" font-size="20" font-weight="bold">${esc(title)}</text>`);
+  // 比例尺
+  const bstep = niceStep(R.L/4, 2), seg = bstep/R.L*W, by = TM+H+70;
+  for(let i=0;i<2;i++){
+    o.push(`<rect x="${LM+i*seg}" y="${by}" width="${seg}" height="6" fill="${i%2?'#fff':'#000'}" stroke="#000" stroke-width="0.7"/>`);
+    o.push(`<text x="${LM+i*seg}" y="${by-4}" font-size="10" text-anchor="middle">${g(bstep*i)}</text>`);
+  }
+  o.push(`<text x="${LM+2*seg}" y="${by-4}" font-size="10" text-anchor="middle">${g(bstep*2)} m</text>`);
+  // 圖例
+  let lx = LM + 2*seg + 50; const ly = by+3;
+  const legend = R.units.map(u=>['box',u]).concat([['line','地形線']]).concat(R.holes.some(h=>h.wl!==null)?[['wl','地下水位']]:[]);
+  for(const [k,t] of legend){
+    if(k==='box') o.push(`<rect x="${lx}" y="${ly-7}" width="26" height="14" fill="url(#sp_${R.units.indexOf(t)})" stroke="#000" stroke-width="0.7"/>`);
+    else if(k==='line') o.push(`<line x1="${lx}" y1="${ly}" x2="${lx+20}" y2="${ly}" stroke="#000" stroke-width="2"/>`);
+    else o.push(`<path d="M${lx+5},${ly-6} L${lx+15},${ly-6} L${lx+10},${ly+2} Z" fill="#1f6fd1"/>`);
+    const tt = k==='box' ? (legendOf(t).名稱 && legendOf(t).名稱!==t ? `${t}（${legendOf(t).名稱}）` : t) : t;
+    o.push(`<text x="${lx+31}" y="${ly}" font-size="12" dominant-baseline="middle">${esc(tt)}</text>`);
+    lx += 31 + textW(tt,12) + 22;
+  }
+  // 說明文字
+  let vt = R.ve!==1 ? `垂直誇大 ${g(R.ve)} 倍` : '垂直未誇大';
+  if(scale) vt = `水平比例尺 1:${g(scale)}　垂直比例尺 1:${g(scale/R.ve)}（${vt}）`;
+  o.push(`<text x="${LM}" y="${by+38}" font-size="12">${vt}　剖面方位 ${quadrant(R.az)}（方位角 ${R.az.toFixed(1)}°，${esc(la)}→${esc(lb)} 往${dir8(R.az)}）　剖面長 ${R.L.toFixed(1)} m</text>`);
+  o.push(`<text x="${LM}" y="${by+58}" font-size="10.5" fill="#444">座標系統 TWD97 TM2　${esc(la)}(${R.A[0].toFixed(1)}, ${R.A[1].toFixed(1)})　${esc(lb)}(${R.B[0].toFixed(1)}, ${R.B[1].toFixed(1)})　DEM：${esc(DEM ? (DEM.name||'') : '無（孔口高程連線）')}　鑽孔投影範圍 ±${g(R.maxOff)} m　深度單位 m</text>`);
+  if(showMap){
+    const mx = LM+W+GAP, my = TM + Math.max(H,mapW) - mapW;
+    o.push(`<text x="${mx+mapW/2}" y="${my-8}" text-anchor="middle" font-size="13">平面位置圖</text>`);
+    o.push(`<g transform="translate(${mx},${my})">${planInner(R, mapW, mapW, defaultView(R), true)}</g>`);
+  }
+  o.push(`</svg>`);
+  return {svg:o.join(''), FW, FH};
+}
+
+/* =====================================================================
+   平面位置圖（陰影圖＋等高線＋剖面線＋鑽孔）
+   ===================================================================== */
+let planCache = null;   // {key, url, contours}
+function defaultView(R){
+  if(R){
+    const pad = Math.max(R.L*0.15, R.maxOff*2);
+    let x1=Math.min(R.A[0],R.B[0])-pad, x2=Math.max(R.A[0],R.B[0])+pad, y1=Math.min(R.A[1],R.B[1])-pad, y2=Math.max(R.A[1],R.B[1])+pad;
+    const side = Math.max(x2-x1, y2-y1), cx=(x1+x2)/2, cy=(y1+y2)/2;
+    return [cx-side/2, cx+side/2, cy-side/2, cy+side/2];
+  }
+  const e = demExtent(DEM), side = Math.max(e[1]-e[0], e[3]-e[2]), cx=(e[0]+e[1])/2, cy=(e[2]+e[3])/2;
+  return [cx-side/2, cx+side/2, cy-side/2, cy+side/2];
+}
+function shadeFor(v, N){
+  const key = v.map(t=>t.toFixed(1)).join(',')+'|'+N;
+  if(planCache && planCache.key===key) return planCache;
+  const [x1,x2,y1,y2] = v, cs = (x2-x1)/N;
+  const grid = new Float32Array(N*N);
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++) grid[r*N+c] = demSample(DEM, x1+(c+0.5)*cs, y2-(r+0.5)*cs);
+  const cv = document.createElement('canvas'); cv.width=N; cv.height=N;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(N,N);
+  const alt = Math.PI/4, azr = 315*Math.PI/180;
+  let mn=Infinity,mx=-Infinity; for(const t of grid) if(!isNaN(t)){ if(t<mn)mn=t; if(t>mx)mx=t; }
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const i=r*N+c, z=grid[i], k=i*4;
+    if(isNaN(z)){ img.data[k]=img.data[k+1]=img.data[k+2]=245; img.data[k+3]=255; continue; }
+    const zl=grid[r*N+Math.max(c-1,0)], zr=grid[r*N+Math.min(c+1,N-1)], zu=grid[Math.max(r-1,0)*N+c], zd=grid[Math.min(r+1,N-1)*N+c];
+    const gx = ((isNaN(zr)?z:zr)-(isNaN(zl)?z:zl))/(2*cs), gy = ((isNaN(zu)?z:zu)-(isNaN(zd)?z:zd))/(2*cs);
+    const slope = Math.PI/2 - Math.atan(Math.hypot(gx,gy)), asp = Math.atan2(-gx, -gy);
+    let s = Math.sin(alt)*Math.sin(slope) + Math.cos(alt)*Math.cos(slope)*Math.cos(azr-asp);
+    s = Math.max(0, Math.min(1, (s+0.2)/1.3));
+    const t = (z-mn)/Math.max(mx-mn,1);   // 低處偏綠、高處偏褐
+    img.data[k]   = Math.round((150+70*t)*(0.35+0.65*s));
+    img.data[k+1] = Math.round((175+30*t)*(0.35+0.65*s));
+    img.data[k+2] = Math.round((140+20*t)*(0.35+0.65*s));
+    img.data[k+3] = 255;
+  }
+  ctx.putImageData(img,0,0);
+  // 等高線（marching squares）
+  const lv = niceStep(Math.max(mx-mn,1), 12);
+  const paths = [];
+  for(let L=Math.ceil(mn/lv)*lv; L<=mx; L+=lv){
+    let d='';
+    for(let r=0;r<N-1;r++) for(let c=0;c<N-1;c++){
+      const a=grid[r*N+c], b=grid[r*N+c+1], cc=grid[(r+1)*N+c+1], dd=grid[(r+1)*N+c];
+      if(isNaN(a)||isNaN(b)||isNaN(cc)||isNaN(dd)) continue;
+      const pts=[];
+      const e=(p,q,x0,y0,x1_,y1_)=>{ if((p<L)!==(q<L)){ const f=(L-p)/(q-p); pts.push([x0+(x1_-x0)*f, y0+(y1_-y0)*f]); } };
+      e(a,b,c,r,c+1,r); e(b,cc,c+1,r,c+1,r+1); e(dd,cc,c,r+1,c+1,r+1); e(a,dd,c,r,c,r+1);
+      if(pts.length>=2) d+=`M${(pts[0][0]+0.5).toFixed(1)} ${(pts[0][1]+0.5).toFixed(1)}L${(pts[1][0]+0.5).toFixed(1)} ${(pts[1][1]+0.5).toFixed(1)}`;
+      if(pts.length===4) d+=`M${(pts[2][0]+0.5).toFixed(1)} ${(pts[2][1]+0.5).toFixed(1)}L${(pts[3][0]+0.5).toFixed(1)} ${(pts[3][1]+0.5).toFixed(1)}`;
+    }
+    if(d) paths.push({L, d, major: Math.round(L/lv)%5===0});
+  }
+  planCache = {key, url: cv.toDataURL('image/png'), paths, N, lv};
+  return planCache;
+}
+function planInner(R, PW, PH, v, forExport){
+  const N = forExport ? 300 : 360;
+  const P = shadeFor(v, N);
+  const [x1,x2,y1,y2] = v;
+  const sx = x => (x-x1)/(x2-x1)*PW, sy = y => (y2-y)/(y2-y1)*PH;
+  const o = [];
+  o.push(`<svg x="0" y="0" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}" overflow="hidden">`);
+  o.push(`<image href="${P.url}" x="0" y="0" width="${PW}" height="${PH}" preserveAspectRatio="none" style="image-rendering:auto"/>`);
+  const k = PW/P.N;
+  o.push(`<g transform="scale(${k})" fill="none" stroke="#7a5b2e" stroke-opacity="0.75">`);
+  for(const p of P.paths) o.push(`<path d="${p.d}" stroke-width="${(p.major?0.9:0.45)/k}"/>`);
+  o.push(`</g>`);
+  if(R){
+    const ux=(R.B[0]-R.A[0])/R.L, uy=(R.B[1]-R.A[1])/R.L, nx=-uy*R.maxOff, ny=ux*R.maxOff;
+    o.push(`<polygon points="${[[R.A[0]+nx,R.A[1]+ny],[R.B[0]+nx,R.B[1]+ny],[R.B[0]-nx,R.B[1]-ny],[R.A[0]-nx,R.A[1]-ny]].map(p=>sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1)).join(' ')}" fill="#ff9900" fill-opacity="0.2"/>`);
+    o.push(`<line x1="${sx(R.A[0])}" y1="${sy(R.A[1])}" x2="${sx(R.B[0])}" y2="${sy(R.B[1])}" stroke="#d00" stroke-width="2"/>`);
+    o.push(`<circle cx="${sx(R.A[0])}" cy="${sy(R.A[1])}" r="3.5" fill="#d00"/><circle cx="${sx(R.B[0])}" cy="${sy(R.B[1])}" r="3.5" fill="#d00"/>`);
+    o.push(`<text x="${sx(R.A[0])-4}" y="${sy(R.A[1])-6}" fill="#d00" font-size="14" font-weight="bold" text-anchor="end" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(R.sec.起點標註||'A')}</text>`);
+    o.push(`<text x="${sx(R.B[0])+4}" y="${sy(R.B[1])-6}" fill="#d00" font-size="14" font-weight="bold" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(R.sec.終點標註||"A'")}</text>`);
+  }
+  const used = new Set(R ? R.holes.map(h=>h.name) : []);
+  for(const h of getHoles().holes){
+    if(h.x===null||h.y===null||h.x<x1||h.x>x2||h.y<y1||h.y>y2) continue;
+    const c = used.has(h.name) ? '#0047c2' : '#666';
+    o.push(`<circle cx="${sx(h.x)}" cy="${sy(h.y)}" r="3.5" fill="${c}" stroke="#fff" stroke-width="1"/><text x="${sx(h.x)+5}" y="${sy(h.y)+4}" font-size="10" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(h.name)}</text>`);
+  }
+  // 指北針、比例尺
+  o.push(`<g transform="translate(${PW-22},14)"><path d="M0,0 L7,22 L0,17 L-7,22 Z" fill="#000"/><text x="0" y="34" font-size="11" font-weight="bold" text-anchor="middle">N</text></g>`);
+  const ms = niceStep((x2-x1)/3, 1), mpx = ms/(x2-x1)*PW;
+  o.push(`<rect x="8" y="${PH-24}" width="${mpx+16}" height="20" fill="#fff" fill-opacity="0.75"/><line x1="16" y1="${PH-10}" x2="${16+mpx}" y2="${PH-10}" stroke="#000" stroke-width="2.5"/><text x="${16+mpx/2}" y="${PH-14}" font-size="9.5" text-anchor="middle">${g(ms)} m</text>`);
+  o.push(`<text x="8" y="14" font-size="9" fill="#333" paint-order="stroke" stroke="#fff" stroke-width="2.5">等高距 ${g(P.lv)} m</text>`);
+  o.push(`<rect x="0" y="0" width="${PW}" height="${PH}" fill="none" stroke="#000" stroke-width="1"/>`);
+  o.push(`</svg>`);
+  return o.join('');
+}
+
+/* 互動平面圖 */
+function renderPlan(R){
+  const svg = $('planSvg');
+  if(!DEM){ svg.innerHTML = `<text x="300" y="215" text-anchor="middle" fill="#999" font-size="14">沒有 DEM：剖面線起終點請在上面表格輸入座標</text><text x="300" y="240" text-anchor="middle" fill="#999" font-size="13">（留空會自動穿過距離最遠的兩孔）</text>`; return; }
+  if(!VIEW) VIEW = defaultView(R && !R.err ? R : null);
+  svg.setAttribute('viewBox','0 0 600 600');
+  svg.innerHTML = planInner(R && !R.err ? R : null, 600, 600, VIEW, false);
+}
+function planXY(ev){
+  const svg = $('planSvg'), r = svg.getBoundingClientRect();
+  const fx = (ev.clientX-r.left)/r.width, fy = (ev.clientY-r.top)/r.height;
+  const [x1,x2,y1,y2] = VIEW;
+  return [x1 + fx*(x2-x1), y2 - fy*(y2-y1)];
+}
+function startPick(w){
+  if(!DEM){ $('pickMsg').innerHTML = '<span class="err">請先載入 DEM</span>'; return; }
+  PICK = PICK===w ? null : w;
+  $('pickA').classList.toggle('on', PICK==='A'); $('pickB').classList.toggle('on', PICK==='B');
+  $('pickMsg').textContent = PICK ? `請在圖上點選「${PICK==='A'?'起點':'終點'}」` : '按「點選起點」或「點選終點」後，在圖上點一下。滾輪縮放、拖曳平移；雙擊回到全圖。';
+}
+(function initPlan(){
+  const svg = $('planSvg'); let drag = null, moved = false;
+  svg.addEventListener('mousemove', ev=>{
+    if(!DEM || !VIEW) return;
+    const [x,y] = planXY(ev), z = demSample(DEM,x,y);
+    $('cursorXY').textContent = `X ${x.toFixed(1)}　Y ${y.toFixed(1)}　高程 ${isNaN(z)?'—':z.toFixed(1)+' m'}`;
+    if(drag){
+      const r = svg.getBoundingClientRect(), dx=(ev.clientX-drag.cx)/r.width*(drag.v[1]-drag.v[0]), dy=(ev.clientY-drag.cy)/r.height*(drag.v[3]-drag.v[2]);
+      if(Math.abs(ev.clientX-drag.cx)+Math.abs(ev.clientY-drag.cy) > 3) moved = true;
+      VIEW = [drag.v[0]-dx, drag.v[1]-dx, drag.v[2]+dy, drag.v[3]+dy];
+      renderPlanSoon();
+    }
+  });
+  svg.addEventListener('mousedown', ev=>{ if(VIEW){ drag = {cx:ev.clientX, cy:ev.clientY, v:VIEW.slice()}; moved=false; } });
+  window.addEventListener('mouseup', ev=>{
+    if(drag && !moved && PICK && ev.target.closest && ev.target.closest('#planSvg')){
+      const [x,y] = planXY(ev), s = S.剖面[S.目前剖面];
+      s[PICK==='A'?'起點':'終點'] = [x.toFixed(2), y.toFixed(2)];
+      const next = PICK==='A' && (num(s.終點[0])===null) ? 'B' : null;
+      PICK = null; startPick(next||'_'); if(!next){ PICK=null; $('pickA').classList.remove('on'); $('pickB').classList.remove('on'); $('pickMsg').textContent='已設定。可再按按鈕重新點選。'; }
+      renderTables(); render();
+    }
+    drag = null;
+  });
+  svg.addEventListener('wheel', ev=>{
+    if(!VIEW) return; ev.preventDefault();
+    const [x,y] = planXY(ev), f = ev.deltaY>0 ? 1.25 : 0.8;
+    VIEW = [x-(x-VIEW[0])*f, x+(VIEW[1]-x)*f, y-(y-VIEW[2])*f, y+(VIEW[3]-y)*f];
+    renderPlanSoon();
+  }, {passive:false});
+  svg.addEventListener('dblclick', ()=>{ VIEW = null; renderPlan(RES); });
+})();
+let planTimer = null;
+function renderPlanSoon(){ if(planTimer) return; planTimer = setTimeout(()=>{ planTimer=null; renderPlan(RES); }, 60); }
+
+/* =====================================================================
+   主畫面更新
+   ===================================================================== */
+let renderTimer = null;
+function render(now){
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(doRender, now ? 0 : 120);
+}
+function doRender(){
+  renderColors(allUnits());
+  stepBadges();
+  try{ doRenderCol(); }catch(e){ console.error(e); }
+  const msgs = $('msgs'), kp = $('kpis');
+  if(!DEM && !S.鑽孔位置.some(r=>String(r.孔號||'').trim())){
+    RES = null;
+    kp.innerHTML = '';
+    msgs.innerHTML = S.DEM檔名 ? `<div class="warn">這個專案用的 DEM 是「${esc(S.DEM檔名)}」，請重新選擇 DEM 檔（DEM 太大不存進專案檔）。</div>` : '';
+    $('profBox').innerHTML = '<div class="hint">載入 DEM，或直接在「鑽孔」分頁填鑽孔位置（含孔口高程），這裡就會出現剖面圖。可先按右上「載入範例」看看。</div>';
+    renderLineList(null); renderAtt();
+    $('projBox').textContent = '—';
+    renderPlan(null); return;
+  }
+  const sec = S.剖面[S.目前剖面];
+  if(!DEM) autoSectionLine(sec);
+  const R = compute(sec); RES = R;
+  if(!R.err && !DEM && S.DEM檔名) R.warn.unshift(`這個專案原本用的 DEM「${S.DEM檔名}」沒有載入，現在地表用孔口高程連線；要用 DEM 請重新選擇。`);
+  if(R.err){
+    kp.innerHTML = ''; msgs.innerHTML = `<div class="warn">${esc(R.err)}</div>`;
+    $('profBox').innerHTML = ''; $('projBox').textContent='—'; renderPlan(null); return;
+  }
+  kp.innerHTML = `
+    <div class="kpi"><div class="k">剖面</div><div class="v">${esc(sec.名稱)}</div><div class="s">${R.n} 個取樣點，間距 ${g(R.step)} m</div></div>
+    <div class="kpi"><div class="k">剖面長度</div><div class="v">${R.L.toFixed(1)} m</div><div class="s">${num(S.設定.水平比例尺分母)?'圖面 '+(R.L/num(S.設定.水平比例尺分母)*100).toFixed(1)+' cm':''}</div></div>
+    <div class="kpi"><div class="k">剖面方位</div><div class="v">${quadrant(R.az)}</div><div class="s">方位角 ${R.az.toFixed(1)}°，往${dir8(R.az)}</div></div>
+    <div class="kpi"><div class="k">投影鑽孔</div><div class="v">${R.holes.length} 孔</div><div class="s">未投影 ${R.skipped.length} 孔，範圍 ±${g(R.maxOff)} m</div></div>
+    <div class="kpi"><div class="k">高程範圍</div><div class="v">${g(R.zmin)}~${g(R.zmax)}</div><div class="s">垂直誇大 ${g(R.ve)} 倍</div></div>`;
+  msgs.innerHTML = R.warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('');
+  const P = profileSVG(R, true, ED.on);
+  $('profBox').innerHTML = P.svg.replace('<svg ', '<svg class="diag" ');
+  let t = '<table class="grid"><tr><th>孔號</th><th>投影距離 m</th><th>偏距 m</th><th>側</th><th>孔口高程 m</th><th>來源</th><th>投影點地形 m</th><th>孔深 m</th><th>水位深 m</th><th>層數</th></tr>';
+  for(const h of R.holes) t += `<tr><td>${esc(h.name)}</td><td>${h.dist.toFixed(1)}</td><td>${Math.abs(h.offset).toFixed(1)}</td><td>${h.side}</td><td>${h.zc.toFixed(2)}</td><td>${h.src}</td><td>${fmt(h.zProj)}</td><td>${g(h.depth)}</td><td>${h.wl===null?'':g(h.wl)}</td><td>${h.layers.length}</td></tr>`;
+  t += '</table>';
+  if(R.skipped.length) t += '<div class="hint" style="margin-top:8px"><b>未投影：</b>' + R.skipped.map(s=>`${esc(s[0])}（${esc(s[1])}）`).join('、') + '</div>';
+  t += '<div class="hint">側：由起點往終點看，鑽孔在剖面線的左或右。</div>';
+  $('projBox').innerHTML = t;
+  renderPlan(R);
+  renderLineList(R); renderAtt(); bindSecCur(); edRender();
+}
+
+/* =====================================================================
+   下載
+   ===================================================================== */
+function toggleZoom(){ const b=$('profBox'); b.classList.toggle('real'); $('zoomBtn').textContent = b.classList.contains('real') ? '符合寬度' : '實際大小'; }
+function needRes(){ if(!RES || RES.err){ alert('目前沒有可輸出的剖面'); return false; } return true; }
+function dlSvg(){ if(!needRes()) return; const P = profileSVG(RES, true); download(`${safeName(RES.sec.名稱)}_底圖.svg`, new Blob([P.svg], {type:'image/svg+xml'})); }
+function svgToPng(P, scale){
+  return new Promise((ok, bad)=>{
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = Math.round(P.FW*scale); cv.height = Math.round(P.FH*scale);
+      const ctx = cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height); ctx.drawImage(img,0,0,cv.width,cv.height);
+      cv.toBlob(ok, 'image/png');
+    };
+    img.onerror = bad;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(P.svg);
+  });
+}
+async function dlPng(){ if(!needRes()) return; const P = profileSVG(RES, true); download(`${safeName(RES.sec.名稱)}_底圖.png`, await svgToPng(P, 200/96)); }
+
+function csvText(head, rows){ return '﻿' + [head].concat(rows).map(r=>r.map(c=>{ c=String(c); return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c; }).join(',')).join('\r\n') + '\r\n'; }
+function grapherFiles(R){
+  const F = {}, f2 = v => isNaN(v)?'':v.toFixed(2);
+  F['grapher/地形線.csv'] = csvText(['距離(m)','高程(m)','X','Y'], R.prof.map(p=>[f2(p.d),f2(p.z),f2(p.x),f2(p.y)]));
+  const colFiles = {};
+  for(const u of R.units){
+    const rows = [];
+    for(const h of R.holes) for(const l of h.layers) if(l.unit===u){
+      rows.push([f2(h.dist), f2(h.zc-l.top), h.name], [f2(h.dist), f2(h.zc-l.bot), h.name], ['','','']);
+    }
+    rows.pop();
+    const fn = `鑽孔柱_${safeName(u)}.csv`; colFiles[u] = fn;
+    F['grapher/'+fn] = csvText(['距離(m)','高程(m)','孔號'], rows);
+  }
+  const bnd = [];
+  for(const h of R.holes){
+    for(const l of h.layers.slice(1)) bnd.push([f2(h.dist), f2(h.zc-l.top), `${h.name} ${g(l.top)}m`, h.name, g(l.top), l.unit]);
+    bnd.push([f2(h.dist), f2(h.zc-h.depth), `${h.name} 孔底${g(h.depth)}m`, h.name, g(h.depth), '孔底']);
+  }
+  F['grapher/地層界線點.csv'] = csvText(['距離(m)','高程(m)','標註','孔號','深度(m)','下方地層'], bnd);
+  F['grapher/鑽孔標註.csv'] = csvText(['距離(m)','孔口高程(m)','標註','孔號','偏距(m)','側'], R.holes.map(h=>[f2(h.dist), f2(h.zc), `${h.name}(投影${Math.abs(h.offset).toFixed(0)}m)`, h.name, Math.abs(h.offset).toFixed(1), h.side]));
+  F['grapher/地下水位.csv'] = csvText(['距離(m)','高程(m)','孔號','水位深度(m)'], R.holes.filter(h=>h.wl!==null).map(h=>[f2(h.dist), f2(h.zc-h.wl), h.name, g(h.wl)]));
+  const colors = {}; R.units.forEach(u=>colors[u]=unitColor(u));
+  const meta = {剖面名稱:R.sec.名稱, 起點:R.A, 終點:R.B, 起點標註:R.sec.起點標註, 終點標註:R.sec.終點標註,
+    長度:+R.L.toFixed(2), 方位角:+R.az.toFixed(2), 象限方位:quadrant(R.az), 取樣間距:R.step, 垂直誇大:R.ve,
+    高程下限:R.zmin, 高程上限:R.zmax, 投影範圍:R.maxOff, DEM:DEM?DEM.name:'無（孔口高程連線）', DEM座標:DEM?DEM.crs:'',
+    水平比例尺分母:num(S.設定.水平比例尺分母), 地層顏色:colors, 鑽孔柱檔:colFiles,
+    鑽孔:R.holes.map(h=>({孔號:h.name, 投影距離:+h.dist.toFixed(2), 偏距:+Math.abs(h.offset).toFixed(2), 側:h.side, 孔口高程:+h.zc.toFixed(2), 孔口高程來源:h.src, 投影點地形高程:isNaN(h.zProj)?null:+h.zProj.toFixed(2), 孔深:h.depth, 地下水位深度:h.wl, 地層:h.layers.map(l=>[l.top,l.bot,l.unit])})),
+    未投影鑽孔:R.skipped.map(s=>({孔號:s[0], 原因:s[1]}))};
+  F['剖面資訊.json'] = JSON.stringify(meta, null, 2);
+  return F;
+}
+async function dlZip(all){
+  const files = [];
+  const list = all ? S.剖面.map((s,i)=>i) : [S.目前剖面];
+  const bad = [];
+  for(const i of list){
+    const R = compute(S.剖面[i]);
+    if(R.err){ bad.push(`${S.剖面[i].名稱}：${R.err}`); continue; }
+    const dir = safeName(R.sec.名稱) + '/';
+    const F = grapherFiles(R);
+    for(const [k,v] of Object.entries(F)) files.push([dir+k, new TextEncoder().encode(v)]);
+    const P = profileSVG(R, true);
+    files.push([dir+`${safeName(R.sec.名稱)}_底圖.svg`, new TextEncoder().encode(P.svg)]);
+    files.push([dir+`${safeName(R.sec.名稱)}_底圖.png`, new Uint8Array(await (await svgToPng(P, 200/96)).arrayBuffer())]);
+  }
+  if(!files.length){ alert('沒有可輸出的剖面：\n'+bad.join('\n')); return; }
+  if(bad.length) alert('以下剖面略過：\n'+bad.join('\n'));
+  download(all ? '地質剖面_全部.zip' : `${safeName(S.剖面[S.目前剖面].名稱)}_Grapher資料.zip`, makeZip(files));
+}
+/* 簡易 ZIP（不壓縮，檔名 UTF-8） */
+const CRC = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c = CRC[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(files){
+  const parts = [], central = []; let off = 0;
+  const d = new Date(), dt = ((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)), dd = (((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const [name, data] of files){
+    const nb = new TextEncoder().encode(name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,dt,true); h.setUint16(12,dd,true); h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true);
+    h.setUint16(26,nb.length,true); h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer), nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true);
+    c.setUint16(12,dt,true); c.setUint16(14,dd,true); c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true);
+    c.setUint16(28,nb.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + data.length;
+  }
+  const csize = central.reduce((s,a)=>s+a.length,0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csize,true); e.setUint32(16,off,true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], {type:'application/zip'});
+}
+
+/* =====================================================================
+   專案檔
+   ===================================================================== */
+function saveFile(){
+  const b = new Blob([JSON.stringify(S, null, 1)], {type:'application/json'});
+  download(`${safeName(S.剖面[0]?.名稱 ? '地質剖面_'+S.剖面.map(s=>s.名稱).join('_') : '地質剖面')}.json`, b);
+}
+function openFile(inpEl){
+  const fl = inpEl.files[0]; if(!fl) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const d = JSON.parse(rd.result.replace(/^﻿/,''));
+      const n = blank();
+      n.剖面 = (Array.isArray(d.剖面) ? d.剖面 : [d.剖面]).filter(Boolean).map(s=>({名稱:s.名稱||'', 起點標註:s.起點標註||'A', 終點標註:s.終點標註||"A'", 起點:(s.起點||['','']).map(String), 終點:(s.終點||['','']).map(String), 投影範圍_m: s.投影範圍_m ?? d.投影範圍_m ?? 50, 垂直誇大: s.垂直誇大 ?? d.垂直誇大 ?? 1, 標題:s.標題, 界線: s.界線 || null}));
+      if(!n.剖面.length) n.剖面 = blank().剖面;
+      if(Array.isArray(d.鑽孔位置)) n.鑽孔位置 = d.鑽孔位置;
+      if(Array.isArray(d.鑽孔地層)) n.鑽孔地層 = d.鑽孔地層;
+      if(d.圖例) n.圖例 = d.圖例;
+      if(Array.isArray(d.標線)) n.標線 = d.標線;
+      if(Array.isArray(d.位態)) n.位態 = d.位態;
+      if(Array.isArray(d.試驗)) n.試驗 = d.試驗;
+      if(Array.isArray(d.取樣率)) n.取樣率 = d.取樣率;
+      if(d.各孔) n.各孔 = d.各孔;
+      if(d.柱狀設定) Object.assign(n.柱狀設定, d.柱狀設定);
+      if(d.app==='strata-column'){ if(d.設定) Object.assign(n.柱狀設定, d.設定); }
+      if(d.設定) Object.assign(n.設定, d.設定);
+      else {   // Python 版設定檔
+        const p = d.繪圖 || {};
+        Object.assign(n.設定, {水平比例尺分母:p.水平比例尺分母??'', 剖面寬度_cm:p.剖面寬度_cm??28, 取樣間距_m:d.取樣間距_m??'', 孔口高程:d.孔口高程||'鑽孔表', 端點容許_m:d.端點容許_m??0, 鑽孔柱寬_m:p.鑽孔柱寬_m??'', 字級:p.字級??8, 平面位置圖:p.平面位置圖??true});
+      }
+      n.DEM檔名 = d.DEM檔名 || (typeof d.DEM==='string' ? d.DEM.split(/[\\/]/).pop() : '');
+      S = n;
+      if(d.地層顏色 && !d.圖例) for(const [u,c] of Object.entries(d.地層顏色)) legendOf(u).底色 = c;
+      if(DEM && DEM.name !== S.DEM檔名 && S.DEM檔名) DEM = null;
+      initAll();
+      if(typeof d.鑽孔位置==='string') $('msgs').insertAdjacentHTML('afterbegin','<div class="warn">這是 Python 版設定檔，鑽孔表請另外按「匯入 CSV」載入。</div>');
+    }catch(e){ alert('檔案格式錯誤：'+e.message); }
+  };
+  rd.readAsText(fl); inpEl.value='';
+}
+function newFile(){ S = blank(); DEM = null; initAll(); $('demInfo').innerHTML = '支援 GeoTIFF 與 ESRI ASCII Grid，座標需為 TWD97 TM2。'; }
+
+/* 範例：合成山坡 DEM＋4 孔 */
+function loadExample(){
+  const X0=290000, Y0=2767000, DX=5, NX=400, NY=400;
+  const terr = (x,y) => { const u=(x-X0)/2000, v=(Y0-y)/2000; return 430-180*u-90*v + 45*Math.exp(-((u-0.45)**2)/0.02-((v-0.5)**2)/0.3) - 25*Math.exp(-((u-0.75)**2)/0.004) + 4*Math.sin(u*23)*Math.cos(v*17); };
+  const z = new Float32Array(NX*NY);
+  for(let r=0;r<NY;r++) for(let c=0;c<NX;c++) z[r*NX+c] = terr(X0+DX*(c+0.5), Y0-DX*(r+0.5));
+  S = blank();
+  S.DEM檔名 = '範例DEM（合成）';
+  S.剖面 = [
+    {名稱:"A-A'",起點標註:'A',終點標註:"A'",起點:['290450','2766520'],終點:['291550','2765900'],投影範圍_m:50,垂直誇大:1},
+    {名稱:"B-B'",起點標註:'B',終點標註:"B'",起點:['290700','2766700'],終點:['291150','2765800'],投影範圍_m:80,垂直誇大:2}];
+  S.鑽孔位置 = [
+    {孔號:'BH-1',X:'290620',Y:'2766420',孔口高程:terr(290620,2766420).toFixed(2),孔深:'30',地下水位深度:'12.5'},
+    {孔號:'BH-2',X:'290985',Y:'2766180',孔口高程:'',孔深:'35',地下水位深度:'9.8'},
+    {孔號:'BH-3',X:'291360',Y:'2765990',孔口高程:terr(291360,2765990).toFixed(2),孔深:'30',地下水位深度:'5.2'},
+    {孔號:'BH-4',X:'291600',Y:'2765700',孔口高程:terr(291600,2765700).toFixed(2),孔深:'20',地下水位深度:''}];
+  const L = (h,t,b,u,d)=>({孔號:h,頂深:String(t),底深:String(b),地層:u,描述:d||''});
+  S.鑽孔地層 = [L('BH-1',0,3.5,'崩積層','黃棕色粉土質砂夾礫石'),L('BH-1',3.5,9,'風化砂岩','褐色、高度風化、破碎'),L('BH-1',9,30,'砂岩','灰色細粒砂岩，RQD 60~80'),
+    L('BH-2',0,6,'崩積層','崩積土石，含砂岩岩塊'),L('BH-2',6,12,'風化砂岩','中度風化'),L('BH-2',12,21.5,'砂岩','灰色細粒砂岩'),L('BH-2',21.5,35,'頁岩','深灰色頁岩，層理發達'),
+    L('BH-3',0,8.5,'崩積層','崩積土石'),L('BH-3',8.5,14,'風化砂岩','高度風化'),L('BH-3',14,18,'砂岩','灰色細粒砂岩'),L('BH-3',18,30,'頁岩','深灰色頁岩'),
+    L('BH-4',0,4,'崩積層'),L('BH-4',4,20,'頁岩')];
+  for(const [u,c] of Object.entries({崩積層:'#f2d48f', 風化砂岩:'#d9b38c', 砂岩:'#f5e6b8', 頁岩:'#9db3c7'})) legendOf(u).底色 = c;
+  S.標線 = [{孔號:'BH-2',深度:'6',名稱:'疑似滑動面',顏色:'#d62728',線型:'虛線'}]; S.目前孔 = 'BH-2';
+  S.位態 = [{地層:'砂岩',走向:'N40E',傾角:'10SE',延伸:''},{地層:'頁岩',走向:'N40E',傾角:'10SE',延伸:''}];
+  S.試驗 = [['S-1',1.5,1.95,8],['S-2',3.0,3.45,12],['S-3',4.5,4.95,18],['S-4',7.5,7.62,'50/12cm'],['S-5',9.0,9.1,'>50']].map(([s,a,b,n])=>({孔號:'BH-2',試樣名稱:s,深度自:String(a),深度至:String(b),N值:String(n),RQD:''}))
+    .concat([[12,13.5,35],[13.5,15,55],[15,18,72],[18,21.5,80],[21.5,25,45],[25,30,60],[30,35,75]].map(([a,b,r])=>({孔號:'BH-2',試樣名稱:'',深度自:String(a),深度至:String(b),N值:'',RQD:String(r)})));
+  S.柱狀設定.SPT = true; S.柱狀設定.RQD = true; S.柱狀設定.取樣 = true; S.柱狀設定.取樣率 = true;
+  S.取樣率 = Array.from({length:35},(_,k)=>({孔號:'BH-2', 深度自:String(k), 深度至:String(k+1), 取樣率:String([60,75,80,85,70,90,95,100,100,90,85,92,95,98,100,100,96,94,98,100,100,98,95,90,100,100,97,95,100,100,98,100,100,95,100][k])}));
+  S.設定.水平比例尺分母 = 4000; S.設定.取樣間距_m = 2.5;
+  initAll();
+  setDem({z, nx:NX, ny:NY, x0:X0, y0:Y0, dx:DX, dy:DX, crs:'EPSG:3826', name:'範例DEM（合成）'});
+}
+
+function stepBadges(){
+  const sec = S.剖面[S.目前剖面];
+  const st = [!!DEM, sec && num(sec.起點[0])!==null && num(sec.終點[0])!==null, S.鑽孔位置.length>0, S.鑽孔地層.length>0, true];
+  st.forEach((ok,i)=>{ const el=$('no'+(i+1)); if(el){ el.classList.toggle('done', ok); el.textContent = ok&&i<4 ? '✓' : (i+1); } });
+}
+const dz = $('demDrop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,()=>dz.classList.add('over')));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,()=>dz.classList.remove('over')));
+function bindVe(){ $('c_ve').oninput = () => { const sec = S.剖面[S.目前剖面]; if(sec){ sec.垂直誇大 = $('c_ve').value; renderTables(); render(); } }; }
+function initAll(){ bindCfg(); bindColCfg(); bindVe(); legSig = null; renderTables(); render(true); showLeft(S._左分頁||'base'); }
+initAll();
+if(location.hash==='#example') loadExample();
+</script>
+</body>
+</html>
