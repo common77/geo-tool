@@ -42,7 +42,7 @@ snip = f'''<!-- feedback-btn:start -->
   }};
 }})();
 </script>
-<div id="vs-mini" hidden>使用者 <b class="vs-u">-</b>｜開啟 <b class="vs-o">-</b></div>
+<div id="vs-mini" hidden>今日 <b class="vs-u">-</b> 人｜累計 <b class="vs-o">-</b> 人</div>
 <style>
 #vs-mini{{position:fixed;right:142px;bottom:20px;z-index:9998;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid #d9d5cb;color:#5b6b70;font:12.5px/1.2 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}}
 #vs-mini[hidden]{{display:none}}
@@ -55,12 +55,17 @@ snip = f'''<!-- feedback-btn:start -->
   var isNew=false; try{{isNew=!localStorage.getItem("geoToolUser2");localStorage.setItem("geoToolUser2","1")}}catch(e){{}}
   var sc=document.createElement("script"); sc.async=true; sc.src="https://gc.zgo.at/count.js";
   sc.setAttribute("data-goatcounter",GC+"/count");
-  sc.onload=function(){{ if(isNew) setTimeout(function(){{ try{{window.goatcounter.count({{path:"new-user",title:"新使用者",event:true}})}}catch(e){{}} }},300); }};
+  var day=new Date(Date.now()+8*3600e3).toISOString().slice(0,10), dayKey="day-"+day, isToday=false;
+  try{{isToday=localStorage.getItem("geoToolDay")!==day;localStorage.setItem("geoToolDay",day)}}catch(e){{}}
+  sc.onload=function(){{ setTimeout(function(){{ try{{
+    if(isNew) window.goatcounter.count({{path:"new-user",title:"新使用者",event:true}});
+    if(isToday) window.goatcounter.count({{path:dayKey,title:"今日使用者 "+day,event:true}});
+  }}catch(e){{}} }},300); }};
   document.head.appendChild(sc);
-  function bust(){{var d=new Date(Date.UTC(2000,0,1)+(Math.floor(Date.now()/600000)%9000)*864e5);return d.toISOString().slice(0,10)}}
-  function get(path){{return fetch(GC+"/counter/"+path+".json?start="+bust()).then(function(r){{return r.ok?r.json().then(function(j){{return j.count}}):(r.status===404?"0":null)}}).catch(function(){{return null}})}}
+  function bust(y){{var d=new Date(Date.UTC(y,0,1)+(Math.floor(Date.now()/600000)%9000)*864e5);return d.toISOString().slice(0,10)}}
+  function get(path,q){{return fetch(GC+"/counter/"+path+".json?"+q).then(function(r){{return r.ok?r.json().then(function(j){{return j.count}}):(r.status===404?"0":null)}}).catch(function(){{return null}})}}
   setTimeout(function(){{
-    Promise.all([get("new-user"),get("TOTAL")]).then(function(v){{
+    Promise.all([get(dayKey,"end="+bust(2100)),get("new-user","start="+bust(2000))]).then(function(v){{
       if(v[0]==null||v[1]==null)return;
       var big=document.getElementById("visit-stats");
       if(big){{document.getElementById("vs-users").textContent=v[0];document.getElementById("vs-opens").textContent=v[1];big.hidden=false;}}
