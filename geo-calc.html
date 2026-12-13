@@ -10,10 +10,20 @@
 body{margin:0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
 header{background:#17324f;color:#fff;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 header h1{font-size:17px;margin:0;font-weight:600}
-.tabs{display:flex;gap:4px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.reqbar{background:#fff8e6;border-bottom:1px solid #e3cf9a;padding:6px 18px;font-size:13px;line-height:1.9;color:#333}
+.reqbar b{color:#17324f}
+.reqbar .ri{display:inline-block;margin-right:4px;padding:0 6px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.reqbar .ri:hover{background:#ffe8b0}
+.reqbar .ri.must{color:#147a3d;font-weight:600}
+.reqbar .ri.na{color:#888;cursor:default}
+.reqbar .ri.na:hover{background:none}
+.tabs button .bd{font-size:10px;margin-left:4px;padding:0 4px;border-radius:3px;background:#147a3d;color:#fff;font-weight:400}
+.tabs button .bd.c{background:#a15c07}
+@media print{.reqbar{display:none}}
 .tabs button{background:transparent;border:1px solid #5a7898;color:#dfe8f2;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:14px}
 .tabs button.on{background:#fff;color:#17324f;border-color:#fff;font-weight:600}
-.tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tools{flex-basis:100%;justify-content:flex-start;display:flex;gap:6px;flex-wrap:wrap}
 .tools button,.btn{background:#2b4c70;border:0;color:#fff;padding:6px 11px;border-radius:6px;cursor:pointer;font-size:13px}
 .tools button:hover,.btn:hover{background:#3a6290}
 .btn.light{background:var(--acc2);color:var(--acc)}
@@ -45,7 +55,7 @@ table.grid input,table.grid select{width:100%;min-width:42px;padding:3px 4px;fon
 .kpi .s{font-size:12px;margin-top:2px}
 .kpi.ok{border-color:#9fd3b2;background:var(--okbg)}.kpi.ok .v{color:var(--ok)}
 .kpi.ng{border-color:#f1a9a2;background:var(--ngbg)}.kpi.ng .v{color:var(--ng)}
-.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;text-align:center;white-space:nowrap;line-height:1.5}
 .tag.ok{background:var(--okbg);color:var(--ok)}.tag.ng{background:var(--ngbg);color:var(--ng)}.tag.na{background:#eee;color:#555}
 .calc{font-size:13.5px;line-height:1.75}
 .calc .sec{font-weight:700;color:#17324f;margin:14px 0 4px;padding:4px 8px;background:var(--acc2);border-radius:5px}
@@ -88,6 +98,7 @@ svg text{font-family:inherit}
     <input type="file" id="fileIn" accept=".json" class="hide" onchange="openFile(this)">
   </div>
 </header>
+<div class="reqbar" id="reqbar"></div>
 
 <!-- ======================= 淺基礎 ======================= -->
 <main id="pageSF">
@@ -1411,7 +1422,7 @@ regPage({id:'ST',title:'基礎沉陷量',
 const APPLIC={
   SF:['一律','淺基礎之支承力為地基調查報告分析部分必列項目。','構造編 64 條；基規 3.3.2（分析部分）、4.3'],
   ST:['一律','應推估地層受載重之可能沉陷量。','基規 3.3.2（分析部分）、4.4、4.5.4'],
-  PL:['一律（採樁基礎時）','樁基礎之容許垂直支承力；地層可能相對下陷時檢討負摩擦力。','基規 5.3.1、5.3.2、5.3.4'],
+  PL:['一律<br>（採樁基礎時）','樁基礎之容許垂直支承力；地層可能相對下陷時檢討負摩擦力。','基規 5.3.1、5.3.2、5.3.4'],
   EP:['視條件','有地下室、擋土牆或擋土開挖時。','基規 7.3、第 8 章'],
   BW:['視條件','擋土式開挖時：側向壓力平衡（貫入深度）；開挖面下為厚層黏土時：底面隆起。','基規 3.3.2（必要時：擋土開挖穩定性）、8.8.1、8.8.2'],
   UP:['視條件','開挖至地下水位以下：透水層砂湧；開挖面下有不透水層覆蓋受壓水層：上舉。','基規 8.8.3、8.8.4'],
@@ -1419,6 +1430,20 @@ const APPLIC={
   LQ:['視條件','五層以上或供公眾使用之建築物，位於砂土層有土壤液化之虞者。','構造編 64 條第 5 項第 1 款；基規 3.1.4、3.3.2；耐震規範 11.1.3'],
   SC:['設計需要','結構耐震設計需工址地盤分類（V<sub>S30</sub>）以決定設計譜加速度；臺北盆地依微分區。','耐震規範 2.5、2.7']
 };
+
+const REQ_ITEMS=[
+  ['must','SF','承載力（淺基礎）',''],['must','ST','沉陷量',''],
+  ['c','EP','側壓','有地下室或擋土牆'],['c','BW','貫入深度／隆起','擋土開挖；隆起看開挖面下是否厚層黏土'],
+  ['c','UP','上舉／砂湧','開挖低於地下水位'],['c','LQ','液化','五層以上或供公眾使用＋砂土層'],
+  ['c','PL','樁基承載力／負摩擦','採樁基礎'],['c','BY','抗浮','地下室底板低於地下水位'],
+  ['c','SC','地盤分類','耐震設計需要（V<sub>S30</sub>）'],
+  ['na','','坡地穩定','坡地或山崩地滑地質敏感區，本工具未提供'],
+  ['na','','基地地質調查','位於地質敏感區，依地質法另做，本工具未提供']];
+function buildReqBar(){
+  const it=x=>`<span class="ri ${x[0]==='must'?'must':x[0]==='na'?'na':''}" ${x[1]?`onclick="showTab('${x[1]}')" title="切換到此分頁"`:''}>${x[2]}${x[3]?'（'+x[3]+'）':''}</span>`;
+  $('reqbar').innerHTML=`<b>本案必要分析：</b>一律 → ${REQ_ITEMS.filter(x=>x[0]==='must').map(it).join('、')}　｜　<b>看條件 →</b> ${REQ_ITEMS.filter(x=>x[0]!=='must').map(it).join('、')}　<span class="hint" style="cursor:pointer" onclick="showTab('OV')">（詳見「總覽」分頁）</span>`;
+  REQ_ITEMS.forEach(x=>{ if(!x[1]) return; const b=$('tab'+x[1]); if(b&&!b.querySelector('.bd')) b.insertAdjacentHTML('beforeend',`<span class="bd ${x[0]==='must'?'':'c'}">${x[0]==='must'?'一律':'條件'}</span>`); });
+}
 const APPLIC_NOTE='條文係整理自法規轉載資料與規範 PDF，引用前請再對照原文。';
 function applicHTML(id){ const a=APPLIC[id]; if(!a) return ''; const cls=a[0].startsWith('一律')?'ok':'na';
   return `<div class="card noprint-no" style="border-left:4px solid ${cls==='ok'?'#147a3d':'#a15c07'};padding:8px 12px"><span class="tag ${cls}" style="${cls==='na'?'background:#fff4e0;color:#a15c07':''}">${a[0]}</span>　<b>何時需要：</b>${a[1]}<br><span class="hint">依據：${a[2]}。${APPLIC_NOTE}</span></div>`; }
@@ -1564,7 +1589,7 @@ function newFile(){ if(TAB==='OV') return; if(TAB==='SF') SF=blankSF(); else if(
 function clearLayers(){ if(!confirm('清除五個分頁共用的地層表？')) return; LAY.layers=[BL()]; initAll(); }
 function initAll(){ window._inited=false; linkLayers(); bindSimple(); renderSFForm(); renderUPForm(); calcSF(); calcUP(); Object.values(PAGES).forEach(P=>{ bindPage(P); calcPage(P); }); window._inited=true; showTab(TAB); }
 syncDw(SF.Dw??'','');
-initAll();
+buildReqBar(); initAll();
 </script>
 <!-- feedback-btn:start -->
 <button type="button" id="fb-btn" title="意見回饋">✉ 意見回饋</button>
