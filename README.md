@@ -18,7 +18,7 @@ https://common77.github.io/geo-tool/
 
 ## 意見回饋按鈕
 
-每頁右下角有「✉ 意見回饋」按鈕（跳出小視窗：Gmail／預設郵件程式／複製信箱），並以 GoatCounter（geotool.goatcounter.com）計數：首頁大徽章、工具頁右下小字顯示使用者數與累計開啟次數。換上新版檔案後，用下列指令重新加上：
+每頁右下角有「✉ 意見回饋」按鈕（跳出小視窗：Gmail／預設郵件程式／複製信箱），並以 GoatCounter（geotools-tw.goatcounter.com）計數：首頁大徽章、工具頁右下小字顯示使用者數與累計開啟次數。換上新版檔案後，用下列指令重新加上：
 
 ```
 python tools_add_feedback.py geo-calc.html 大地計算工具

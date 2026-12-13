@@ -3,7 +3,7 @@
 import re, sys, urllib.parse
 path, name = sys.argv[1], sys.argv[2]
 MAIL = "geology09023@gmail.com"
-GC_CODE = "geotool"  # GoatCounter 站台代碼
+GC_CODE = "geotools-tw"  # GoatCounter 站台代碼
 subj = urllib.parse.quote(f"【意見回饋】{name}")
 body = urllib.parse.quote(f"工具：{name}\n問題或建議：\n\n（可附上截圖或範例檔）\n")
 gmail = f"https://mail.google.com/mail/?view=cm&fs=1&to={MAIL}&su={subj}&body={body}"
