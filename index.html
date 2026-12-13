@@ -43,12 +43,40 @@
   <footer>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。<br>問題或建議歡迎來信：<a href="mailto:geology09023@gmail.com" style="color:var(--accent)">geology09023@gmail.com</a></footer>
 </main>
 <!-- feedback-btn:start -->
-<a id="fb-btn" href="mailto:geology09023@gmail.com?subject=%E3%80%90%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B%E3%80%91%E5%9C%B0%E8%B3%AA%E5%B7%A5%E5%85%B7%E7%AE%B1&amp;body=%E5%B7%A5%E5%85%B7%EF%BC%9A%E5%9C%B0%E8%B3%AA%E5%B7%A5%E5%85%B7%E7%AE%B1%0A%E5%95%8F%E9%A1%8C%E6%88%96%E5%BB%BA%E8%AD%B0%EF%BC%9A%0A%0A%EF%BC%88%E5%8F%AF%E9%99%84%E4%B8%8A%E6%88%AA%E5%9C%96%E6%88%96%E7%AF%84%E4%BE%8B%E6%AA%94%EF%BC%89%0A" title="寄信給作者：geology09023@gmail.com">✉ 意見回饋</a>
+<button type="button" id="fb-btn" title="意見回饋">✉ 意見回饋</button>
+<div id="fb-pop" hidden role="dialog" aria-label="意見回饋">
+  <div class="fb-t">意見回饋<button type="button" id="fb-x" aria-label="關閉">×</button></div>
+  <p>問題或建議歡迎來信，可附截圖或範例檔：</p>
+  <a class="fb-o" href="https://mail.google.com/mail/?view=cm&fs=1&to=geology09023@gmail.com&su=%E3%80%90%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B%E3%80%91%E5%9C%B0%E8%B3%AA%E5%B7%A5%E5%85%B7%E7%AE%B1&body=%E5%B7%A5%E5%85%B7%EF%BC%9A%E5%9C%B0%E8%B3%AA%E5%B7%A5%E5%85%B7%E7%AE%B1%0A%E5%95%8F%E9%A1%8C%E6%88%96%E5%BB%BA%E8%AD%B0%EF%BC%9A%0A%0A%EF%BC%88%E5%8F%AF%E9%99%84%E4%B8%8A%E6%88%AA%E5%9C%96%E6%88%96%E7%AF%84%E4%BE%8B%E6%AA%94%EF%BC%89%0A" target="_blank" rel="noopener">用 Gmail 寫信</a>
+  <a class="fb-o" href="mailto:geology09023@gmail.com?subject=%E3%80%90%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B%E3%80%91%E5%9C%B0%E8%B3%AA%E5%B7%A5%E5%85%B7%E7%AE%B1&amp;body=%E5%B7%A5%E5%85%B7%EF%BC%9A%E5%9C%B0%E8%B3%AA%E5%B7%A5%E5%85%B7%E7%AE%B1%0A%E5%95%8F%E9%A1%8C%E6%88%96%E5%BB%BA%E8%AD%B0%EF%BC%9A%0A%0A%EF%BC%88%E5%8F%AF%E9%99%84%E4%B8%8A%E6%88%AA%E5%9C%96%E6%88%96%E7%AF%84%E4%BE%8B%E6%AA%94%EF%BC%89%0A">用預設郵件程式</a>
+  <button type="button" class="fb-o" id="fb-copy">複製信箱：geology09023@gmail.com</button>
+</div>
 <style>
-#fb-btn{position:fixed;right:16px;bottom:16px;z-index:9999;padding:8px 14px;border-radius:999px;background:#3d6b4f;color:#fff;font:14px/1.2 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.85}
+#fb-btn{position:fixed;right:16px;bottom:16px;z-index:9999;padding:8px 14px;border:0;border-radius:999px;background:#3d6b4f;color:#fff;font:14px/1.2 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.85}
 #fb-btn:hover{opacity:1}
-@media print{#fb-btn{display:none}}
+#fb-pop{position:fixed;right:16px;bottom:60px;z-index:10000;width:270px;padding:14px;border-radius:12px;background:#fff;color:#1f2a2e;border:1px solid #d9d5cb;box-shadow:0 6px 24px rgba(0,0,0,.25);font:14px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+#fb-pop[hidden]{display:none}
+#fb-pop .fb-t{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-bottom:4px}
+#fb-pop p{margin:0 0 10px;color:#5b6b70;font-size:13px}
+#fb-x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#5b6b70}
+#fb-pop .fb-o{display:block;width:100%;box-sizing:border-box;margin:6px 0 0;padding:8px 10px;border:1px solid #d9d5cb;border-radius:8px;background:#f6f5f1;color:#1f2a2e;text-decoration:none;text-align:left;font:inherit;cursor:pointer;word-break:break-all}
+#fb-pop .fb-o:hover{border-color:#3d6b4f;color:#3d6b4f}
+@media print{#fb-btn,#fb-pop{display:none!important}}
 </style>
+<script>
+(function(){
+  var b=document.getElementById("fb-btn"),p=document.getElementById("fb-pop"),c=document.getElementById("fb-copy"),M="geology09023@gmail.com";
+  b.onclick=function(e){e.stopPropagation();p.hidden=!p.hidden};
+  document.getElementById("fb-x").onclick=function(){p.hidden=true};
+  document.addEventListener("click",function(e){if(!p.hidden&&!p.contains(e.target))p.hidden=true});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")p.hidden=true});
+  c.onclick=function(){
+    var done=function(){c.textContent="已複製："+M;setTimeout(function(){c.textContent="複製信箱："+M},2000)};
+    if(navigator.clipboard)navigator.clipboard.writeText(M).then(done,function(){prompt("請複製信箱：",M)});
+    else prompt("請複製信箱：",M);
+  };
+})();
+</script>
 <script>
 (function(){
   var API="https://countapi.mileshilliard.com/api/v1/", NS="geo-tool-common77-";
