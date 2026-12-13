@@ -77,12 +77,16 @@ snip = f'''<!-- feedback-btn:start -->
 <!-- feedback-btn:end -->
 '''
 import os, datetime
+EXTRA = {
+    "geo-calc.html": "  <p>計算公式已對照《建築物基礎構造設計規範》(112) 第 4、5、7、8 章與《建築物耐震設計規範及解說》(113.03.01) 2.5、11.1.3 節，並以獨立程式驗算。層狀地層穿剪、斜坡上基礎、懸臂式擋土壁不在本工具範圍。</p>\n",
+    "section-column.html": "  <p>剖面地表沿剖面線自 DEM（TWD97 TM2）取樣，無 DEM 時以各孔孔口高程連線；鑽孔依投影範圍投影至剖面，孔與孔之間的地層界線依鑽孔深度直線相連，最外側鑽孔以外依地層位態換算的視傾角延伸（未填則平行地表）。圖中地層界線為依鑽孔資料自動連線的示意，未考慮斷層、褶皺、地層尖滅等構造，正式剖面仍應由地質技師依現地調查判釋修正。</p>\n",
+}
 ver = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).strftime("%Y-%m-%d")
 foot = f"""<footer id="gt-foot">
   <p>地質工具箱以 <a href="https://github.com/common77/geo-tool/blob/main/LICENSE" target="_blank" rel="noopener">GNU GPL-3.0</a> 授權開放使用。原始碼與問題回報：<a href="https://github.com/common77/geo-tool" target="_blank" rel="noopener">github.com/common77/geo-tool</a>。</p>
   <p>使用人數由 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 計數服務統計，只記錄次數，不蒐集個人資料。</p>
   <p class="gt-ver">{name} 版本 {ver}</p>
-  <p>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。<br>問題或建議歡迎來信：<a href="mailto:{MAIL}">{MAIL}</a></p>
+{EXTRA.get(os.path.basename(path), "")}  <p>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。<br>問題或建議歡迎來信：<a href="mailto:{MAIL}">{MAIL}</a></p>
 </footer>
 <style>
 #gt-foot{{clear:both;max-width:1200px;margin:32px auto 0;padding:16px 20px 72px;border-top:1px solid #e3e0d8;color:#5b6b70;font:13px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}}
