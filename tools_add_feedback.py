@@ -76,7 +76,23 @@ snip = f'''<!-- feedback-btn:start -->
 </script>
 <!-- feedback-btn:end -->
 '''
-import os
+import os, datetime
+ver = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).strftime("%Y-%m-%d")
+foot = f"""<footer id="gt-foot">
+  <p>原始碼與問題回報：<a href="https://github.com/common77/geo-tool" target="_blank" rel="noopener">github.com/common77/geo-tool</a>。</p>
+  <p>使用人數由 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 計數服務統計，只記錄次數，不蒐集個人資料。</p>
+  <p class="gt-ver">{name} 版本 {ver}</p>
+  <p>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。<br>問題或建議歡迎來信：<a href="mailto:{MAIL}">{MAIL}</a></p>
+</footer>
+<style>
+#gt-foot{{clear:both;max-width:1200px;margin:32px auto 0;padding:16px 20px 72px;border-top:1px solid #e3e0d8;color:#5b6b70;font:13px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}}
+#gt-foot p{{margin:0 0 6px}}
+#gt-foot a{{color:#3d6b4f}}
+#gt-foot .gt-ver{{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}}
+@media print{{#gt-foot{{display:none!important}}}}
+</style>
+"""
+snip = snip.replace("<!-- feedback-btn:start -->\n", "<!-- feedback-btn:start -->\n" + foot, 1)
 if os.path.basename(path) != "index.html":
     snip = snip.replace("<!-- feedback-btn:end -->", """<a id="home-btn" href="./" title="回到地質工具箱首頁">⌂ 回主頁</a>
 <style>
