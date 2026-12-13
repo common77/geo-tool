@@ -18,12 +18,18 @@
   .card h2{font-size:1.15rem;margin:0 0 8px;color:var(--accent)}
   .card p{margin:0;color:var(--sub);font-size:.95rem}
   footer{margin-top:40px;font-size:.85rem;color:var(--sub)}
+  #visit-stats{display:inline-flex;align-items:center;gap:6px;margin:0 0 28px;padding:8px 18px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--sub);font-size:.95rem}
+  #visit-stats[hidden]{display:none}
+  #visit-stats b{color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.5px}
+  #visit-stats .sep{width:1px;height:16px;background:var(--line);margin:0 10px}
+  .lead{margin-bottom:16px!important}
 </style>
 </head>
 <body>
 <main>
   <h1>地質工具箱</h1>
   <p class="lead">邊坡監測與地質調查常用的小工具，直接在瀏覽器執行，輸入的資料只留在你自己的電腦，不會上傳。</p>
+  <div id="visit-stats" hidden>已有 <b id="vs-users">-</b> 位使用者<span class="sep"></span>累計開啟 <b id="vs-opens">-</b> 次</div>
   <div class="grid">
     <a class="card" href="section-column.html">
       <h2>地質剖面與柱狀圖</h2>
@@ -43,6 +49,23 @@
 #fb-btn:hover{opacity:1}
 @media print{#fb-btn{display:none}}
 </style>
+<script>
+(function(){
+  var API="https://countapi.mileshilliard.com/api/v1/", NS="geo-tool-common77-";
+  function hit(k){return fetch(API+"hit/"+NS+k).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+  function get(k){return fetch(API+"get/"+NS+k).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+  var isNew=false; try{isNew=!localStorage.getItem("geoToolVisited");localStorage.setItem("geoToolVisited","1")}catch(e){}
+  var once=false; try{once=sessionStorage.getItem("geoToolOpened");sessionStorage.setItem("geoToolOpened","1")}catch(e){}
+  var pu=isNew?hit("users"):get("users"), po=once?get("opens"):hit("opens");
+  Promise.all([pu,po]).then(function(v){
+    var box=document.getElementById("visit-stats"); if(!box||!v[0]||!v[1])return;
+    var f=function(x){return Number(x.value).toLocaleString("en-US")};
+    document.getElementById("vs-users").textContent=f(v[0]);
+    document.getElementById("vs-opens").textContent=f(v[1]);
+    box.hidden=false;
+  });
+})();
+</script>
 <!-- feedback-btn:end -->
 </body>
 </html>

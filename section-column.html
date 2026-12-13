@@ -2538,6 +2538,23 @@ if(location.hash==='#example') loadExample();
 #fb-btn:hover{opacity:1}
 @media print{#fb-btn{display:none}}
 </style>
+<script>
+(function(){
+  var API="https://countapi.mileshilliard.com/api/v1/", NS="geo-tool-common77-";
+  function hit(k){return fetch(API+"hit/"+NS+k).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+  function get(k){return fetch(API+"get/"+NS+k).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+  var isNew=false; try{isNew=!localStorage.getItem("geoToolVisited");localStorage.setItem("geoToolVisited","1")}catch(e){}
+  var once=false; try{once=sessionStorage.getItem("geoToolOpened");sessionStorage.setItem("geoToolOpened","1")}catch(e){}
+  var pu=isNew?hit("users"):get("users"), po=once?get("opens"):hit("opens");
+  Promise.all([pu,po]).then(function(v){
+    var box=document.getElementById("visit-stats"); if(!box||!v[0]||!v[1])return;
+    var f=function(x){return Number(x.value).toLocaleString("en-US")};
+    document.getElementById("vs-users").textContent=f(v[0]);
+    document.getElementById("vs-opens").textContent=f(v[1]);
+    box.hidden=false;
+  });
+})();
+</script>
 <!-- feedback-btn:end -->
 </body>
 </html>
