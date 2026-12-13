@@ -57,7 +57,8 @@ snip = f'''<!-- feedback-btn:start -->
   sc.setAttribute("data-goatcounter",GC+"/count");
   sc.onload=function(){{ if(isNew) setTimeout(function(){{ try{{window.goatcounter.count({{path:"new-user",title:"新使用者",event:true}})}}catch(e){{}} }},300); }};
   document.head.appendChild(sc);
-  function get(path){{return fetch(GC+"/counter/"+path+".json").then(function(r){{return r.ok?r.json().then(function(j){{return j.count}}):(r.status===404?"0":null)}}).catch(function(){{return null}})}}
+  function bust(){{var d=new Date(Date.UTC(2000,0,1)+(Math.floor(Date.now()/600000)%9000)*864e5);return d.toISOString().slice(0,10)}}
+  function get(path){{return fetch(GC+"/counter/"+path+".json?start="+bust()).then(function(r){{return r.ok?r.json().then(function(j){{return j.count}}):(r.status===404?"0":null)}}).catch(function(){{return null}})}}
   setTimeout(function(){{
     Promise.all([get("new-user"),get("TOTAL")]).then(function(v){{
       if(v[0]==null||v[1]==null)return;
