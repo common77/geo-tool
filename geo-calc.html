@@ -847,7 +847,7 @@ function liquef(inp){
   note('CSR = 0.65(A/g)(σ<sub>v0</sub>/σ<sub>v0</sub>\')r<sub>d</sub>（式 C11-9）；C<sub>N</sub> = (P<sub>a</sub>/σ<sub>v0</sub>\')<sup>0.5</sup> ≤ 1.7，P<sub>a</sub> = '+f(Pa,2)+' tf/m²；FL = CRR/CSR，FL < 1 判定液化（式 11-1）。');
   if(methods.includes('HBF')) note('HBF：r<sub>d</sub> = 1 − 0.01z（z ≤ 10 m）、1.2 − 0.03z（10 < z ≤ 20 m）；(N<sub>1</sub>)<sub>60cs</sub> = K<sub>s</sub>(N<sub>1</sub>)<sub>60</sub>，K<sub>s</sub> = 1（FC ≤ 10%）、1 + 0.07√(FC − 10)（FC > 10%）；CRR<sub>7.5</sub> = 0.08 + 0.0035(N<sub>1</sub>)<sub>60cs</sub> / [1 − (N<sub>1</sub>)<sub>60cs</sub>/39]。');
   if(methods.includes('NCEER')) note('NCEER：r<sub>d</sub> 採 Blake 近似式（式 C11-23）；(N<sub>1</sub>)<sub>60cs</sub> = α + β(N<sub>1</sub>)<sub>60</sub>；CRR<sub>7.5</sub> = 1/(34 − N) + N/135 + 50/(10N + 45)² − 1/200，N = (N<sub>1</sub>)<sub>60cs</sub> < 30。');
-  warn('耐震規範 11.1.3 解說之 HBF 係數係自國土署 PDF 影像判讀（CRR 分母 39、K<sub>s</sub> 根號項），引用前請對照規範原文。');
+  note('以上公式已對照建築物耐震設計規範及解說（113.03.01 版）11.1.3 解說式 C11-1～C11-24、表 C11-1。');
   const PL={}; methods.forEach(m=>PL[m]=0);
   const sorted=[...pts].filter(p=>isFinite(p.z)&&isFinite(p.N)).sort((a,b)=>a.z-b.z);
   sorted.forEach((p,k)=>{
@@ -867,7 +867,7 @@ function liquef(inp){
       const FC=isFinite(p.FC)?p.FC:0;
       if(m==='HBF'){ rd= z<=10? 1-0.01*z : 1.2-0.03*z; const Ks= FC<=10?1:1+0.07*Math.sqrt(FC-10); N1cs=Ks*N160; crr = N1cs>=39? Infinity : 0.08+0.0035*N1cs/(1-N1cs/39); }
       else { const zz=z, s=Math.sqrt(zz); rd=(1-0.4113*s+0.04052*zz+0.001753*zz*s)/(1-0.4177*s+0.05729*zz-0.006205*zz*s+0.00121*zz*zz);
-        const al= FC<5?0: FC<=35? Math.exp(1.76-Math.pow(190/(FC*FC),1)) : 5; const be= FC<5?1: FC<=35? 0.99+Math.pow(FC,1.5)/1000 : 1.2;
+        const al= FC<=5?0: FC<=35? Math.exp(1.76-Math.pow(190/(FC*FC),1)) : 5; const be= FC<=5?1: FC<=35? 0.99+Math.pow(FC,1.5)/1000 : 1.2;
         N1cs=al+be*N160; crr = N1cs>=30? Infinity : 1/(34-N1cs)+N1cs/135+50/Math.pow(10*N1cs+45,2)-1/200; }
       const csr=0.65*A*(sv/svp)*rd, CRR=crr*msf[m], FL= skip? NaN : CRR/csr;
       row.res[m]={rd,N1cs,crr,CRR,csr,FL};
@@ -1012,16 +1012,16 @@ function siteClass(inp){
   const res={ok:true,S:T.S};
   if(!validLayers(layers)){ res.ok=false; res.err='請完整輸入地層底深與單位重'; return res; }
   sec('一、各層剪力波速 V<sub>si</sub>（式 2-5b、2-5c）');
-  note('黏性土：有 q<sub>u</sub> 時 V<sub>si</sub> = 120q<sub>ui</sub><sup>0.36</sup>（q<sub>u</sub> = 2S<sub>u</sub>，kgf/cm²），否則 V<sub>si</sub> = 100N<sub>i</sub><sup>1/3</sup>（2 ≤ N ≤ 25）；砂性土：V<sub>si</sub> = 80N<sub>i</sub><sup>1/3</sup>（1 ≤ N ≤ 50）；有實測 V<sub>s</sub> 時優先採用。');
-  warn('式 2-5b 黏性土係數（120q<sub>u</sub><sup>0.36</sup>、100N<sup>1/3</sup>）自國土署 PDF 擷取時文字不清，引用前請對照耐震規範原文。');
+  note('黏性土：N<sub>i</sub> < 2 時 V<sub>si</sub> = 120q<sub>u</sub><sup>0.36</sup>（q<sub>u</sub> = 2S<sub>u</sub>，單位 kgf/cm²），2 ≤ N<sub>i</sub> ≤ 25 時 V<sub>si</sub> = 100N<sub>i</sub><sup>1/3</sup>；砂性土：V<sub>si</sub> = 80N<sub>i</sub><sup>1/3</sup>（1 ≤ N ≤ 50）；有實測 V<sub>s</sub> 時優先採用。');
+  note('式 2-5b、2-5c 已對照建築物耐震設計規範及解說（113.03.01 版）2.5 節。');
   const tops=layerTops(layers); let sumd=0,sumt=0; const rows=[];
   const last=layers[layers.length-1];
   const segs=[]; layers.forEach((L,i)=>{ const a=tops[i], b=Math.min(L.bot,30); if(b>a) segs.push({i,a,b}); });
   if(last.bot<30){ segs.push({i:layers.length-1,a:last.bot,b:30,ext:true}); warn('地層表僅至 '+f(last.bot,1)+' m，'+f(last.bot,1)+'～30 m 以最底層參數延伸。'); }
   for(const s of segs){ const L=layers[s.i]; let Vs, how;
     if(isFinite(L.Vs)&&L.Vs>0){ Vs=L.Vs; how='實測'; }
-    else if(L.type==='U' && isFinite(L.su)&&L.su>0){ const qu=2*L.su/10; Vs=120*Math.pow(qu,0.36); how='120×'+f(qu,3)+'<sup>0.36</sup>'; }
-    else if(isFinite(L.N)){ if(L.type==='U'){ const N=Math.min(Math.max(L.N,2),25); Vs=100*Math.cbrt(N); how='100×'+f(N,0)+'<sup>1/3</sup>'; } else { const N=Math.min(Math.max(L.N,1),50); Vs=80*Math.cbrt(N); how='80×'+f(N,0)+'<sup>1/3</sup>'; } }
+    else if(L.type==='U' && isFinite(L.su)&&L.su>0 && !(isFinite(L.N)&&L.N>=2)){ const qu=2*L.su/10; Vs=120*Math.pow(qu,0.36); how='120×'+f(qu,3)+'<sup>0.36</sup>'; }
+    else if(isFinite(L.N)){ if(L.type==='U'){ const N=Math.min(Math.max(L.N,2),25); Vs=100*Math.cbrt(N); how='100×'+f(N,0)+'<sup>1/3</sup>'+(L.N<2?'（N < 2 且無 S<sub>u</sub>，暫以 N = 2 計，宜補 q<sub>u</sub>）':L.N>25?'（N > 25 超出適用範圍，以 25 計）':''); } else { const N=Math.min(Math.max(L.N,1),50); Vs=80*Math.cbrt(N); how='80×'+f(N,0)+'<sup>1/3</sup>'; } }
     else { res.ok=false; res.err='第 '+(s.i+1)+' 層缺 N 值、S<sub>u</sub> 或實測 V<sub>s</sub>'; return res; }
     const d=s.b-s.a; sumd+=d; sumt+=d/Vs; rows.push([s.i+1,(L.name||'')+(s.ext?'（延伸）':''),L.type,f(s.a,2)+'~'+f(s.b,2),f(d,2),isFinite(L.N)?f(L.N,0):'—',how,f(Vs,1),f(d/Vs,4)]); }
   tab(['層','代號','類型','深度 (m)','d<sub>i</sub> (m)','N','V<sub>si</sub> 計算','V<sub>si</sub> (m/s)','d<sub>i</sub>/V<sub>si</sub>'],rows);
