@@ -52,14 +52,14 @@ snip = f'''<!-- feedback-btn:start -->
 <script>
 (function(){{
   var GC="https://{GC_CODE}.goatcounter.com";
-  function px(path){{var i=new Image();i.src=GC+"/count?p="+encodeURIComponent(path)+"&t="+encodeURIComponent(document.title)+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random().toString(36).slice(2)}}
-  var once=false; try{{once=sessionStorage.getItem("geoToolOpened");sessionStorage.setItem("geoToolOpened","1")}}catch(e){{}}
-  var isNew=false; try{{isNew=!localStorage.getItem("geoToolUser");localStorage.setItem("geoToolUser","1")}}catch(e){{}}
-  if(!once) px(location.pathname.replace(/^\\/geo-tool/,"")||"/");
-  if(isNew) px("/new-user");
+  var isNew=false; try{{isNew=!localStorage.getItem("geoToolUser2");localStorage.setItem("geoToolUser2","1")}}catch(e){{}}
+  var sc=document.createElement("script"); sc.async=true; sc.src="https://gc.zgo.at/count.js";
+  sc.setAttribute("data-goatcounter",GC+"/count");
+  sc.onload=function(){{ if(isNew) setTimeout(function(){{ try{{window.goatcounter.count({{path:"new-user",title:"新使用者",event:true}})}}catch(e){{}} }},300); }};
+  document.head.appendChild(sc);
   function get(path){{return fetch(GC+"/counter/"+path+".json").then(function(r){{return r.ok?r.json().then(function(j){{return j.count}}):(r.status===404?"0":null)}}).catch(function(){{return null}})}}
   setTimeout(function(){{
-    Promise.all([get("%2Fnew-user"),get("TOTAL")]).then(function(v){{
+    Promise.all([get("new-user"),get("TOTAL")]).then(function(v){{
       if(v[0]==null||v[1]==null)return;
       var big=document.getElementById("visit-stats");
       if(big){{document.getElementById("vs-users").textContent=v[0];document.getElementById("vs-opens").textContent=v[1];big.hidden=false;}}
