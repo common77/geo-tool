@@ -98,7 +98,6 @@ svg text{font-family:inherit}
     <input type="file" id="fileIn" accept=".json" class="hide" onchange="openFile(this)">
   </div>
 </header>
-<div class="reqbar" id="reqbar"></div>
 
 <!-- ======================= 淺基礎 ======================= -->
 <main id="pageSF">
@@ -1441,7 +1440,7 @@ const REQ_ITEMS=[
   ['na','','基地地質調查','位於地質敏感區，依地質法另做，本工具未提供']];
 function buildReqBar(){
   const it=x=>`<span class="ri ${x[0]==='must'?'must':x[0]==='na'?'na':''}" ${x[1]?`onclick="showTab('${x[1]}')" title="切換到此分頁"`:''}>${x[2]}${x[3]?'（'+x[3]+'）':''}</span>`;
-  $('reqbar').innerHTML=`<b>本案必要分析：</b>一律 → ${REQ_ITEMS.filter(x=>x[0]==='must').map(it).join('、')}　｜　<b>看條件 →</b> ${REQ_ITEMS.filter(x=>x[0]!=='must').map(it).join('、')}　<span class="hint" style="cursor:pointer" onclick="showTab('OV')">（詳見「總覽」分頁）</span>`;
+  if($('reqbar')) $('reqbar').innerHTML=`<b>本案必要分析：</b>一律 → ${REQ_ITEMS.filter(x=>x[0]==='must').map(it).join('、')}　｜　<b>看條件 →</b> ${REQ_ITEMS.filter(x=>x[0]!=='must').map(it).join('、')}　<span class="hint" style="cursor:pointer" onclick="showTab('OV')">（詳見「總覽」分頁）</span>`;
   REQ_ITEMS.forEach(x=>{ if(!x[1]) return; const b=$('tab'+x[1]); if(b&&!b.querySelector('.bd')) b.insertAdjacentHTML('beforeend',`<span class="bd ${x[0]==='must'?'':'c'}">${x[0]==='must'?'一律':'條件'}</span>`); });
 }
 const APPLIC_NOTE='條文係整理自法規轉載資料與規範 PDF，引用前請再對照原文。';
