@@ -143,7 +143,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
   <div class="ltabs"><button data-t="base" onclick="showLeft('base')">基本資料</button><button data-t="bore" onclick="showLeft('bore')">鑽孔</button><button data-t="legend" onclick="showLeft('legend')">地層／位態</button><button data-t="sec" onclick="showLeft('sec')">剖面設定</button><button data-t="col" onclick="showLeft('col')">柱狀圖</button></div>
   <!-- DEM -->
   <div class="card" data-g="base">
-   <h2><span class="no" id="no1">1</span>DEM 數值地形</h2>
+   <h2><span class="no" id="no1" style="background:#8a7a5c" title="選填">＋</span>DEM 數值地形</h2>
    <div class="drop" id="demDrop" onclick="document.getElementById('demIn').click()">點這裡選擇 DEM 檔，或把 .tif／.asc 拖進來</div>
    <input type="file" id="demIn" accept=".tif,.tiff,.asc,.txt" class="hide" onchange="openDem(this)">
    <div id="demInfo" class="hint">支援 GeoTIFF（.tif，未壓縮／LZW／Deflate、條帶或分塊）與 ESRI ASCII Grid（.asc），座標需為 TWD97 TM2（EPSG:3826）。也可以直接把檔案拖進這個視窗。<b>可省略</b>：沒有 DEM 時，剖面地表直接用各孔孔口高程連線，剖面線留空會自動穿過距離最遠的兩孔。</div>
@@ -151,14 +151,14 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
 
   <!-- 剖面 -->
   <div class="card" data-g="base">
-   <h2><span class="no" id="no2">2</span>剖面線<span class="r"><button class="btn light" onclick="addSection()">＋新增剖面</button></span></h2>
+   <h2><span class="no" id="no2" title="必填">＊</span>剖面線<span class="r"><button class="btn light" onclick="addSection()">＋新增剖面</button></span></h2>
    <div class="scroll" style="max-height:200px"><table class="grid" id="secTbl"></table></div>
    <div class="hint">點一列切換要看的剖面。起終點可以直接在右邊「平面位置圖」上點選。投影範圍＝鑽孔離剖面線多遠以內才投影上來。</div>
   </div>
 
   <!-- 鑽孔 -->
   <div class="card" data-g="bore">
-   <h2><span class="no" id="no3">3</span>鑽孔位置<span class="r">
+   <h2><span class="no" id="no3" title="必填">＊</span>鑽孔位置<span class="r">
      <button class="btn light" onclick="importCsv('holes')">匯入 CSV</button>
      <button class="btn light" onclick="addRow('holes')">＋列</button></span></h2>
    <div class="scroll"><table class="grid" id="holeTbl"></table></div>
@@ -170,7 +170,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
   </div>
 
   <div class="card" data-g="bore">
-   <h2><span class="no" id="no4">4</span>鑽孔地層<span class="r">
+   <h2><span class="no" id="no4" title="必填">＊</span>鑽孔地層<span class="r">
      <button class="btn light" onclick="importCsv('layers')">匯入 CSV</button>
      <button class="btn light" onclick="addRow('layers')">＋列</button></span></h2>
    <div class="scroll"><table class="grid" id="layTbl"></table></div>
@@ -183,7 +183,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
   </div>
 
   <div class="card" data-g="bore">
-   <h2><span class="no" style="background:#8a7a5c">＋</span>柱狀圖標線（開挖面、支撐、滑動面…）<span class="r">
+   <h2><span class="no" style="background:#8a7a5c" title="選填">＋</span>柱狀圖標線（開挖面、支撐、滑動面…）<span class="r">
      <button class="btn light" onclick="importCsv('marks')">匯入 CSV</button>
      <button class="btn light" onclick="addMark()">＋列</button></span></h2>
    <div class="scroll" style="max-height:160px"><table class="grid" id="markTbl"></table></div>
@@ -195,7 +195,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
   </div>
 
   <div class="card" data-g="bore">
-   <h2><span class="no" style="background:#8a7a5c">＋</span>SPT-N／RQD（柱狀圖用，可省略）<span class="r">
+   <h2><span class="no" style="background:#8a7a5c" title="選填">＋</span>SPT-N／RQD（柱狀圖用，可省略）<span class="r">
      <button class="btn light" onclick="importCsv('tests')">匯入 CSV</button>
      <button class="btn light" onclick="addTest()">＋列</button></span></h2>
    <div class="scroll" style="max-height:200px"><table class="grid" id="testTbl"></table></div>
@@ -207,7 +207,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
   </div>
 
   <div class="card" data-g="bore">
-   <h2><span class="no" style="background:#8a7a5c">＋</span>取樣率（每 1 m 一筆，可省略）<span class="r">
+   <h2><span class="no" style="background:#8a7a5c" title="選填">＋</span>取樣率（每 1 m 一筆，可省略）<span class="r">
      <button class="btn light" onclick="importCsv('rates')">匯入 CSV</button>
 </span></h2>
    <div class="qrate" style="grid-template-columns:auto 1fr auto">
@@ -228,7 +228,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
   </div>
 
   <div class="card" data-g="legend">
-   <h2><span class="no" style="background:#8a7a5c">＋</span>地層圖例（剖面、柱狀圖共用）<span class="r">
+   <h2><span class="no" style="background:#8a7a5c" title="選填">＋</span>地層圖例（剖面、柱狀圖共用）<span class="r">
      <button class="btn light" onclick="document.getElementById('legIn').click()">匯入圖例</button>
      <button class="btn light" onclick="dlLegendJson()">匯出圖例</button></span></h2>
    <input type="file" id="legIn" accept=".json" class="hide" onchange="openLegend(this)">
@@ -238,7 +238,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
   </div>
 
   <div class="card" data-g="legend">
-   <h2><span class="no" style="background:#8a7a5c">＋</span>地層位態（自動連線用）</h2>
+   <h2><span class="no" style="background:#8a7a5c" title="選填">＋</span>地層位態（自動連線用）</h2>
    <div class="scroll" style="max-height:260px"><table class="grid" id="attTbl"></table></div>
    <div class="hint"><b>怎麼填</b>：每個地層填它「頂面」的位態。<br>
    ・<b>走向</b>：<code>N30E</code>、<code>N30°W</code>、<code>S45E</code> 都可以，也可以直接填方位角（如 <code>30</code>）。<br>
@@ -249,7 +249,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
 
   <!-- 設定 -->
   <div class="card" data-g="sec">
-   <h2><span class="no" id="no5">5</span>繪圖設定</h2>
+   <h2><span class="no" id="no5" style="background:#8a7a5c" title="選填">＋</span>繪圖設定</h2>
    <div class="row"><label>水平比例尺</label><div class="inl">1 : <input type="number" id="c_scale" style="width:90px" step="100"><span class="unit">留空＝固定寬度</span></div></div>
    <div class="row"><label>剖面寬度（無比例尺時）</label><div class="inl"><input type="number" id="c_width" style="width:90px"><span class="unit">cm</span></div></div>
    <div class="row"><label>取樣間距</label><div class="inl"><input type="number" id="c_step" style="width:90px" step="0.5"><span class="unit">m，留空＝DEM 網格一半</span></div></div>
@@ -268,7 +268,7 @@ table.grid td.dz{color:#6b6352;background:#f6f2e8;width:70px}
   </div>
 
   <div class="card" data-g="col">
-   <h2><span class="no" style="background:#8a7a5c">＋</span>柱狀圖設定</h2>
+   <h2><span class="no" style="background:#8a7a5c" title="選填">＋</span>柱狀圖設定</h2>
    <div class="row"><label>深度比例尺</label><div class="inl"><select id="k_scale"><option value="1:100">1:100（1 m＝1 cm，依規定）</option><option value="自訂">自訂高度</option></select></div></div>
    <div class="row"><label>每頁深度</label><div class="inl"><input type="number" id="k_page" style="width:80px" step="1"><span class="unit">m（1:100 時，超過自動分頁；20 m＝圖高 20 cm）</span></div></div>
    <div class="row"><label>柱狀圖高度</label><div class="inl"><input type="number" id="k_h" style="width:80px" step="0.1"><span class="unit">cm（只有「自訂高度」時用，對齊傾斜管曲線圖）</span></div></div>
@@ -2521,7 +2521,10 @@ function loadExample(){
 function stepBadges(){
   const sec = S.剖面[S.目前剖面];
   const st = [!!DEM, sec && num(sec.起點[0])!==null && num(sec.終點[0])!==null, S.鑽孔位置.length>0, S.鑽孔地層.length>0, true];
-  st.forEach((ok,i)=>{ const el=$('no'+(i+1)); if(el){ el.classList.toggle('done', ok); el.textContent = ok&&i<4 ? '✓' : (i+1); } });
+  const need = [false, true, true, true, false];   // * 必填、＋ 選填
+  st.forEach((ok,i)=>{ const el=$('no'+(i+1)); if(!el) return; const done = ok && i<4;
+    el.classList.toggle('done', done); el.textContent = done ? '✓' : (need[i] ? '＊' : '＋');
+    el.style.background = (!done && !need[i]) ? '#8a7a5c' : ''; });
 }
 const dz = $('demDrop');
 ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,()=>dz.classList.add('over')));
@@ -2535,7 +2538,7 @@ if(location.hash==='#example') loadExample();
 <footer id="gt-foot">
   <p>地質工具箱以 <a href="https://github.com/common77/geo-tool/blob/main/LICENSE" target="_blank" rel="noopener">GNU GPL-3.0</a> 授權開放使用。原始碼與問題回報：<a href="https://github.com/common77/geo-tool" target="_blank" rel="noopener">github.com/common77/geo-tool</a>。</p>
   <p>使用人數由 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 計數服務統計，只記錄次數，不蒐集個人資料。</p>
-  <p class="gt-ver">地質剖面與柱狀圖 版本 2026-12-13</p>
+  <p class="gt-ver">地質剖面與柱狀圖 版本 2026-12-14</p>
   <p>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。<br>問題或建議歡迎來信：<a href="mailto:geology09023@gmail.com">geology09023@gmail.com</a></p>
 </footer>
 <style>
