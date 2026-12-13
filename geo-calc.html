@@ -1437,7 +1437,7 @@ const REQ_ITEMS=[
   ['c','UP','上舉／砂湧','開挖低於地下水位'],['c','LQ','液化','五層以上或供公眾使用＋砂土層'],
   ['c','PL','樁基承載力／負摩擦','採樁基礎'],['c','BY','抗浮','地下室底板低於地下水位'],
   ['c','SC','地盤分類','耐震設計需要（V<sub>S30</sub>）'],
-  ['na','','坡地穩定','坡地或山崩地滑地質敏感區，本工具未提供'],
+  ['na','','坡地穩定','坡地或山崩地滑地質敏感區，本工具未提供，可用 <a href="https://cychen59.github.io/ssa-slope-stability/?lang=zh#cite" target="_blank" rel="noopener">SSA 邊坡穩定分析（陳振宇）↗</a>'],
   ['na','','基地地質調查','位於地質敏感區，依地質法另做，本工具未提供']];
 function buildReqBar(){
   const it=x=>`<span class="ri ${x[0]==='must'?'must':x[0]==='na'?'na':''}" ${x[1]?`onclick="showTab('${x[1]}')" title="切換到此分頁"`:''}>${x[2]}${x[3]?'（'+x[3]+'）':''}</span>`;
@@ -1566,7 +1566,7 @@ function overviewHTML(){
   <p class="hint" style="font-size:13px">依建築技術規則構造編第 64～66-1 條與建築物基礎構造設計規範 3.3.2「報告內容」：分析部分<b>一律</b>應有建議之地層參數、基礎型式與深度、<b>支承力</b>及<b>可能沉陷量</b>；其餘項目於<b>必要時</b>（視基地與工程條件）才需辦理。不是每個案子都要全部計算。</p>
   <table class="grid" style="font-size:13.5px"><thead><tr><th style="width:150px">分析項目</th><th style="width:110px">需要性</th><th>何時需要</th><th style="width:300px">依據</th></tr></thead><tbody>
   ${order.map(([id,t])=>{ const a=APPLIC[id]; return `<tr><td style="text-align:left"><a href="#" onclick="showTab('${id}');return false">${t}</a></td><td><span class="tag ${a[0].startsWith('一律')?'ok':'na'}">${a[0]}</span></td><td style="text-align:left">${a[1]}</td><td style="text-align:left">${a[2]}</td></tr>`; }).join('')}
-  <tr><td style="text-align:left">坡地穩定</td><td><span class="tag na">視條件</span></td><td style="text-align:left">位於坡地之基地，配合整地計畫辦理穩定性調查（本工具未含）。</td><td style="text-align:left">構造編 64 條第 5 項第 2 款；基規 3.1.4、8.4</td></tr>
+  <tr><td style="text-align:left">坡地穩定</td><td><span class="tag na">視條件</span></td><td style="text-align:left">位於坡地之基地，配合整地計畫辦理穩定性調查（本工具未含，可用 <a href="https://cychen59.github.io/ssa-slope-stability/?lang=zh#cite" target="_blank" rel="noopener">SSA 邊坡穩定分析（陳振宇）↗</a>）。</td><td style="text-align:left">構造編 64 條第 5 項第 2 款；基規 3.1.4、8.4</td></tr>
   <tr><td style="text-align:left">基地地質調查</td><td><span class="tag na">視條件</span></td><td style="text-align:left">基地全部或一部位於地質敏感區內（本工具未含）。</td><td style="text-align:left">構造編 66-1 條；地質法第 8 條；作業準則</td></tr>
   </tbody></table>
   <p class="hint">另依構造編 64 條：五層以上或供公眾使用建築物應進行地下探勘；調查點每基地 600 m² 或基礎面積 300 m² 一點，且不少於二點（65 條）。${APPLIC_NOTE}</p>
