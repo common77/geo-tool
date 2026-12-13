@@ -2016,7 +2016,9 @@ const PXCM = 96/2.54;
 function profileSVG(R, withMap, edit){
   const C = S.設定, fs = num(C.字級) || 8, fpx = fs*96/72;
   const scale = num(C.水平比例尺分母);
-  const wcm = scale ? R.L/scale*100 : (num(C.剖面寬度_cm) || 28);
+  let wcm = scale ? R.L/scale*100 : (num(C.剖面寬度_cm) || 28);
+  // 沒指定比例尺時：剖面很短（高大於寬）就縮小寬度，讓整張圖高度不超過 18 cm、寬度不小於 6 cm
+  if(!scale){ const hcm = (R.zmax-R.zmin)*R.ve*wcm/R.L; if(hcm > 18) wcm = Math.max(6, wcm*18/hcm); }
   const W = wcm*PXCM, H = (R.zmax-R.zmin)*R.ve*W/R.L;
   const showMap = withMap && C.平面位置圖 && DEM;
   const mapW = showMap ? Math.max(230, Math.min(340, H)) : 0;
@@ -2336,6 +2338,7 @@ function doRender(){
   msgs.innerHTML = R.warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('');
   const P = profileSVG(R, true, ED.on);
   $('profBox').innerHTML = P.svg.replace('<svg ', '<svg class="diag" ');
+  fitDiag();
   let t = '<table class="grid"><tr><th>孔號</th><th>投影距離 m</th><th>偏距 m</th><th>側</th><th>孔口高程 m</th><th>來源</th><th>投影點地形 m</th><th>孔深 m</th><th>水位深 m</th><th>層數</th></tr>';
   for(const h of R.holes) t += `<tr><td>${esc(h.name)}</td><td>${h.dist.toFixed(1)}</td><td>${Math.abs(h.offset).toFixed(1)}</td><td>${h.side}</td><td>${h.zc.toFixed(2)}</td><td>${h.src}</td><td>${fmt(h.zProj)}</td><td>${g(h.depth)}</td><td>${h.wl===null?'':g(h.wl)}</td><td>${h.layers.length}</td></tr>`;
   t += '</table>';
@@ -2349,7 +2352,16 @@ function doRender(){
 /* =====================================================================
    下載
    ===================================================================== */
-function toggleZoom(){ const b=$('profBox'); b.classList.toggle('real'); $('zoomBtn').textContent = b.classList.contains('real') ? '符合寬度' : '實際大小'; }
+/* 符合視窗：整張圖放進畫面（寬不超過框、高不超過視窗 75%） */
+function fitDiag(){
+  const b = $('profBox'), sv = b.querySelector('svg.diag'); if(!sv) return;
+  if(b.classList.contains('real')){ sv.style.width=''; sv.style.margin=''; return; }
+  const vb = sv.viewBox.baseVal, r = vb && vb.height ? vb.width/vb.height : 1.6;
+  const w = Math.min(b.clientWidth || 900, innerHeight*0.75*r);
+  sv.style.width = w+'px'; sv.style.margin = '0 auto';
+}
+window.addEventListener('resize', ()=>fitDiag());
+function toggleZoom(){ const b=$('profBox'); b.classList.toggle('real'); $('zoomBtn').textContent = b.classList.contains('real') ? '符合視窗' : '實際大小'; fitDiag(); }
 function needRes(){ if(!RES || RES.err){ alert('目前沒有可輸出的剖面'); return false; } return true; }
 function dlSvg(){ if(!needRes()) return; const P = profileSVG(RES, true); download(`${safeName(RES.sec.名稱)}_底圖.svg`, new Blob([P.svg], {type:'image/svg+xml'})); }
 function svgToPng(P, scale){
