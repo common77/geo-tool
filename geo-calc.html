@@ -289,6 +289,7 @@ function bearing(inp){
     let sc=0,sp=0,h=0; const r3=[];
     for(const s of segments(layers,Df,Df+B,NaN)){ const cp=toCP(layers[s.i]); const hh=s.b-s.a; sc+=cp.c*hh; sp+=cp.phi*hh; h+=hh; r3.push([s.i+1,layers[s.i].name||'',layers[s.i].type,f(hh,2),f(cp.c),f(cp.phi,1)]); }
     c=sc/h; phi=sp/h; tab(['層','代號','類型','h (m)','c (tf/m²)','φ (°)'],r3);
+    if(r3.length>1) warn('B 範圍內有多層，厚度加權平均 c、φ 非規範方法；上硬下軟時可能高估，應依 4.3.3 解說（Meyerhof and Hanna 1978）另行檢核層狀地層支承力並取最小值。');
     eq('c','Σc<sub>i</sub>h<sub>i</sub> / B',f(c),'tf/m²'); eq('φ','Σφ<sub>i</sub>h<sub>i</sub> / B',f(phi,2),'°');
   } else {
     const cp=toCP(layers[ib]); c=cp.c; phi=cp.phi;
@@ -335,7 +336,11 @@ function bearing(inp){
     let Bp=B, Lp=L, Ap=area, useNge=false;
     if(!ld.basic){
       eq('P','',f(P),ftype==='strip'?'tf/m':'tf'); eq('H','',f(H),ftype==='strip'?'tf/m':'tf');
-      if(ftype==='circ' && (ex||ey)){ const Bq=Math.sqrt(area); warn('圓形基礎偏心時，以等面積方形（邊長 '+f(Bq)+' m）近似。'); Bp=Bq-2*Math.hypot(ex,ey); Lp=Bq; Ap=Bp*Lp; eq('B\'','√A − 2e',f(Bp),'m'); }
+      if(ftype==='circ' && (ex||ey)){ const R0=B/2, e=Math.hypot(ex,ey);
+        if(e>=R0){ Bp=0; Lp=0; Ap=0; }
+        else { const s2=Math.PI*R0*R0/2-(e*Math.sqrt(R0*R0-e*e)+R0*R0*Math.asin(e/R0)); Ap=2*s2; Lp=Math.sqrt(Ap*Math.sqrt((R0+e)/(R0-e))); Bp=Lp*Math.sqrt((R0-e)/(R0+e)); }
+        note('圓形基礎偏心：有效接觸面積取圓弓形面積（同式 解4.3-6），等值矩形 B\'、L\' 依 API RP 2A 換算。');
+        eq('e','√(e<sub>x</sub>² + e<sub>y</sub>²)',f(e),'m'); eq('A\'','2[πr²/2 − e√(r²−e²) − r² sin<sup>−1</sup>(e/r)]',f(Ap),'m²'); eq('L\'','√[A\'·√((r+e)/(r−e))]',f(Lp),'m'); eq('B\'','L\'·√((r−e)/(r+e))',f(Bp),'m'); }
       else if(ftype==='strip'){ Bp=B-2*Math.abs(ex); Ap=Bp; eq('B\'','B − 2e<sub>x</sub> = '+f(B)+' − 2×'+f(Math.abs(ex)),f(Bp),'m'); eq('A\'','B\' × 1',f(Ap),'m²/m'); }
       else if(ftype!=='circ'){
         const Lxp=Lx-2*Math.abs(ex), Lyp=Ly-2*Math.abs(ey);
@@ -345,11 +350,15 @@ function bearing(inp){
         eq('B\', L\'','有效寬度與長度',f(Bp)+' , '+f(Lp),'m'); eq('A\'','B\' × L\' ',f(Ap),'m²');
       }
       // 偏心限制
-      const eB = ftype==='strip'?Math.abs(ex): (Lx<=Ly? Math.abs(ex):Math.abs(ey));
-      const lim = ld.fs==='FS1'? B/6 : B/3;
+      const eB = ftype==='strip'?Math.abs(ex): ftype==='circ'? Math.hypot(ex,ey) : (Lx<=Ly? Math.abs(ex):Math.abs(ey));
+      const div = ld.fs==='FS1'? 6 : 3, lim = B/div;
       R.eChk = eB<=lim+1e-9;
-      eq('e<sub>B</sub>','短邊向偏心',f(eB),'m');
+      eq('e<sub>B</sub>',ftype==='circ'?'合成偏心':'短邊向偏心',f(eB),'m');
       S.push({k:'eq',l:'檢核',fm:'e<sub>B</sub> ≤ '+(ld.fs==='FS1'?'B/6':'B/3')+' = '+f(lim),r:R.eChk?'<span class="tag ok">OK</span>':'<span class="tag ng">NG</span>',u:''});
+      if(ftype!=='strip' && ftype!=='circ'){ const eL = Lx<=Ly? Math.abs(ey):Math.abs(ex), limL=L/div, okL=eL<=limL+1e-9; R.eChk = R.eChk && okL;
+        eq('e<sub>L</sub>','長邊向偏心',f(eL),'m');
+        S.push({k:'eq',l:'檢核',fm:'e<sub>L</sub> ≤ '+(ld.fs==='FS1'?'L/6':'L/3')+' = '+f(limL),r:okL?'<span class="tag ok">OK</span>':'<span class="tag ng">NG</span>',u:''});
+        if(ld.fs==='FS1' && eB>0 && eL>0 && 6*eB/B+6*eL/L>1+1e-9) warn('雙向偏心：6e<sub>B</sub>/B + 6e<sub>L</sub>/L = '+f(6*eB/B+6*eL/L,3)+' > 1，長期載重下基礎底面將局部脫離（4.3.2 解說 (4) 原則上應保持完全接觸）。'); }
       if(!(Bp>0)){ warn('有效寬度 ≤ 0，基礎傾覆，無法計算。'); R.qu=NaN; res.cases.push(R); return; }
       useNge = (method==='TW' && (ex||ey) && Nge!==null);
     }
@@ -406,9 +415,9 @@ function bearing(inp){
           eq('m','(2 + B\'/L\') / (1 + B\'/L\')',f(m,4)); eq('i<sub>c</sub>','1 − mH / (A\'c N<sub>c</sub>)',f(Fci,4));
         }
       } else {
-        Fcs=1+BLp*(Nq/Nc); Fqs=1+BLp*tp; Fgs=Math.max(1-0.4*BLp,0.6);
+        Fcs=1+BLp*(Nq/Nc); Fqs=1+BLp*(method==='H'?Math.sin(phi*D2R):tp); Fgs=Math.max(1-0.4*BLp,0.6);
         eq('s<sub>c</sub>','1 + (N<sub>q</sub>/N<sub>c</sub>)(B\'/L\') = 1 + ('+f(Nq)+'/'+f(Nc)+')×'+f(BLp,4),f(Fcs,4));
-        eq('s<sub>q</sub>','1 + (B\'/L\') tanφ',f(Fqs,4)); eq('s<sub>γ</sub>','1 − 0.4 (B\'/L\') ≥ 0.6',f(Fgs,4));
+        eq('s<sub>q</sub>',method==='H'?'1 + (B\'/L\') sinφ（Hansen）':'1 + (B\'/L\') tanφ（Vesic）',f(Fqs,4)); eq('s<sub>γ</sub>','1 − 0.4 (B\'/L\') ≥ 0.6',f(Fgs,4));
         Fcd=1+0.4*kk; Fqd=1+2*tp*Math.pow(1-Math.sin(phi*D2R),2)*kk; Fgd=1;
         eq('d<sub>c</sub>','1 + 0.4 k',f(Fcd,4)); eq('d<sub>q</sub>','1 + 2 tanφ (1 − sinφ)² k',f(Fqd,4)); eq('d<sub>γ</sub>','',f(1,4));
         const cot=1/tp, base=Vv + Ap*c*cot;
@@ -839,6 +848,7 @@ function liquef(inp){
   else if(level==='M'){ A=0.4*SMS; lvName='最大考量地震'; eq('A/g','0.4S<sub>MS</sub> = 0.4×'+f(SMS,3),f(A,4)); note('最大考量地震僅用途係數 I = 1.5 之建築物需檢核。'); }
   else { A=0.4*SDS; lvName='設計地震'; eq('A/g','0.4S<sub>DS</sub> = 0.4×'+f(SDS,3),f(A,4)); }
   const r=MW_TAB.find(x=>x[0]===region)||MW_TAB[0]; const Mw = isFinite(MwIn)&&MwIn>0? MwIn : r[{S:2,D:3,M:4}[level]];
+  if(isFinite(MwIn)&&MwIn>0&&MwIn<r[{S:2,D:3,M:4}[level]]) warn('自行輸入 M<sub>w</sub> = '+f(MwIn,1)+' 小於表 C11-1 建議值 '+f(r[{S:2,D:3,M:4}[level]],1)+'，解說規定不得小於表列值。');
   eq('M<sub>w</sub>',(isFinite(MwIn)&&MwIn>0)?'自行輸入':'表 C11-1：'+r[1]+'（'+lvName+'）',f(Mw,1));
   const methods = method==='both'? ['HBF','NCEER'] : [method];
   const msf = {HBF:Math.pow(Mw/7.5,-1.8), NCEER:Math.pow(Mw/7.5,-2.56)};
@@ -935,6 +945,8 @@ function pile(inp){
     const up = drv? 4*D : D; const z1=Lb-up, z2=Lb+D; let sn=0,h=0; for(const g of segments(layers,z1,z2,NaN)){ sn+=Math.min(layers[g.i].N,50)*(g.b-g.a); h+=g.b-g.a; }
     const Nb=Math.min(sn/h,50), c={drv:30,bor:7.5,pre:25,mid:25}[ptype]; qb=c*Nb; how=f(c,1)+'N̄ = '+f(c,1)+'×'+f(Nb,1)+'（N̄ 取樁端上 '+(drv?'4D':'1D')+'～下 1D 平均，≤ 50）';
   } else { const s=svpC(Lb), Nq=nqStar(Lt.phi,drv||ptype==='pre'); qb=s*Nq; how='σ<sub>v</sub>\'N<sub>q</sub>* = '+f(s,2)+' × '+f(Nq,1)+'（φ = '+f(Lt.phi,1)+'°，'+(drv||ptype==='pre'?'打入式大位移':'鑽掘式')+'，表-解 5.3-3）'; }
+  if(Lt.type!=='U' && meth!=='spt' && Lt.phi<26) warn('樁端 φ = '+f(Lt.phi,1)+'° 小於表-解 5.3-3 最小值 26°，本程式 N<sub>q</sub>* 取 0（不計端點支承）；請依試樁或當地經驗另訂。');
+  if(Lt.type!=='U' && meth!=='spt' && ptype==='pre') note('植入式（預鑽孔）表-解 5.3-3 未列，本程式套用打入式大位移 N<sub>q</sub>*，可能偏高；必要時改選鑽掘式值或依試樁決定。');
   eq('樁端地層','第 '+(ib+1)+' 層 '+(Lt.name||''),Lt.type);
   eq('q<sub>b</sub>',how,f(qb,2),'tf/m²');
   const Qb=qb*Ab; eq('Q<sub>b</sub>','q<sub>b</sub>A<sub>b</sub> = '+f(qb,2)+' × '+f(Ab,4),f(Qb,2),'tf');
@@ -1467,8 +1479,8 @@ function renderRows(P){
 
 /* ================= 頁面：土壤液化潛能 ================= */
 regPage({id:'LQ',title:'土壤液化潛能',
-  blank:()=>({method:'both',level:'D',SDS:'',SMS:'',taipei:false,region:'北',Mw:'',ER:70,Pa:10,Dw:'',gw:1,layers:[BL()],pts:[{}],pname:'',pno:'',pdes:'',pdesc:''}),
-  example:()=>({method:'both',level:'D',SDS:0.6,SMS:0.8,taipei:false,region:'中南',Mw:'',ER:70,Pa:10,Dw:2,gw:1,layers:EX_LAYERS(),
+  blank:()=>({method:'both',level:'D',SDS:'',SMS:'',taipei:false,region:'北',Mw:'',ER:70,Pa:9.8,Dw:'',gw:1,layers:[BL()],pts:[{}],pname:'',pno:'',pdes:'',pdesc:''}),
+  example:()=>({method:'both',level:'D',SDS:0.6,SMS:0.8,taipei:false,region:'中南',Mw:'',ER:70,Pa:9.8,Dw:2,gw:1,layers:EX_LAYERS(),
     pts:[{z:1.5,N:5,FC:60,PI:12},{z:3,N:4,FC:70,PI:15},{z:4.5,N:6,FC:35,PI:''},{z:6,N:8,FC:25,PI:''},{z:7.5,N:10,FC:20,PI:''},{z:9,N:12,FC:18,PI:''},{z:10.5,N:15,FC:22,PI:''},{z:12,N:6,FC:80,PI:14},{z:15,N:9,FC:85,PI:16},{z:18,N:11,FC:90,PI:18}],
     pname:'範例：液化潛能評估',pno:'EX-006',pdes:'',pdesc:'範例資料，數值僅供示範'}),
   cards:[
@@ -1484,7 +1496,7 @@ regPage({id:'LQ',title:'土壤液化潛能',
      layers:[{k:'name',t:'text',label:'地層代號'},{k:'type',t:'sel',label:'類型',opts:typeOpts.DU},{k:'bot',label:'底深<br>(m)'},{k:'gt',label:'γ<sub>t</sub><br>(tf/m³)'}],hint:'本頁僅用地層之底深、類型與單位重計算覆土應力。'},
     {title:'設計資訊',fields:[{k:'pname',t:'text',label:'計畫名稱'},{k:'pno',t:'text',label:'計畫編號'},{k:'pdes',t:'text',label:'設計人員'},{k:'pdesc',t:'text',label:'設計說明'}]}],
   calc(st){
-    const inp={method:st.method,level:st.level,SDS:num(st.SDS),SMS:num(st.SMS),taipei:st.taipei,region:st.region,MwIn:num(st.Mw),ER:num(st.ER)||60,Pa:num(st.Pa)||10,Dw:num(st.Dw),gw:num(st.gw)||1,
+    const inp={method:st.method,level:st.level,SDS:num(st.SDS),SMS:num(st.SMS),taipei:st.taipei,region:st.region,MwIn:num(st.Mw),ER:num(st.ER)||60,Pa:num(st.Pa)||9.8,Dw:num(st.Dw),gw:num(st.gw)||1,
       layers:st.layers.map(L=>L2n(L,['bot','gt'])),pts:st.pts.map(p=>({z:num(p.z),N:num(p.N),FC:num(p.FC),PI:num(p.PI)}))};
     if(st.level==='M'?!(inp.SMS>0):!(inp.SDS>0)) return {err:'請輸入 '+(st.level==='M'?'S<sub>MS</sub>':'S<sub>DS</sub>')};
     const r=liquef(inp); if(!r.ok) return {err:r.err};
@@ -1600,7 +1612,7 @@ buildReqBar(); initAll();
 <footer id="gt-foot">
   <p>地質工具箱以 <a href="https://github.com/common77/geo-tool/blob/main/LICENSE" target="_blank" rel="noopener">GNU GPL-3.0</a> 授權開放使用。原始碼與問題回報：<a href="https://github.com/common77/geo-tool" target="_blank" rel="noopener">github.com/common77/geo-tool</a>。</p>
   <p>使用人數由 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 計數服務統計，只記錄次數，不蒐集個人資料。</p>
-  <p class="gt-ver">大地計算工具 版本 2026-12-13</p>
+  <p class="gt-ver">大地計算工具 版本 2026-12-14</p>
   <p>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。<br>問題或建議歡迎來信：<a href="mailto:geology09023@gmail.com">geology09023@gmail.com</a></p>
 </footer>
 <style>
