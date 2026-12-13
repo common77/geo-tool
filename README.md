@@ -15,3 +15,12 @@ https://common77.github.io/geo-tool/
 3. 按 **Commit changes**，約 1 分鐘後網址就會是新版（瀏覽器可按 Ctrl+F5 強制重新整理）。
 
 輸入的資料只存在使用者自己的瀏覽器，不會上傳。計算結果僅供參考。
+
+## 意見回饋按鈕
+
+每頁右下角有「✉ 意見回饋」按鈕（mailto）。換上新版檔案後，用下列指令重新加上：
+
+```
+python tools_add_feedback.py geo-calc.html 大地計算工具
+python tools_add_feedback.py section-column.html 地質剖面與柱狀圖
+```
