@@ -812,22 +812,232 @@ function settle(inp){
   return res;
 }
 
+/* ================= 土壤液化潛能（耐震規範 11.1.3） ================= */
+const MW_TAB=[['北','基隆市、新北市、臺北市、宜蘭縣、花蓮縣、臺東縣',7.1,7.3,7.5],['中南','桃園市、臺中市、彰化縣、南投縣、雲林縣、嘉義縣市、臺南市、高雄市',6.9,7.1,7.3],['竹苗屏','新竹縣市、苗栗縣、屏東縣',6.7,6.9,7.1],['離島','澎湖縣、金門地區、馬祖地區',6.5,6.7,6.9]];
+function liquef(inp){
+  const T=stepper(), {sec,sec2,eq,note,warn,tab}=T;
+  const {method,level,SDS,SMS,taipei,region,MwIn,ER,Pa,Dw,gw,layers,pts}=inp;
+  const res={ok:true,S:T.S,rows:[]};
+  if(!validLayers(layers)){ res.ok=false; res.err='請完整輸入地層底深與單位重'; return res; }
+  if(!pts.length){ res.ok=false; res.err='請輸入 SPT 試驗點'; return res; }
+  if(!isFinite(Dw)){ res.ok=false; res.err='請輸入地下水位'; return res; }
+  sec('一、地震條件');
+  let A, lvName;
+  if(level==='S'){ A=0.4*SDS/(taipei?3.5:4.2); lvName='中小度地震'; eq('A/g','0.4S<sub>DS</sub> / '+(taipei?'3.5（臺北盆地）':'4.2')+' = 0.4×'+f(SDS,3)+' / '+(taipei?'3.5':'4.2'),f(A,4)); }
+  else if(level==='M'){ A=0.4*SMS; lvName='最大考量地震'; eq('A/g','0.4S<sub>MS</sub> = 0.4×'+f(SMS,3),f(A,4)); note('最大考量地震僅用途係數 I = 1.5 之建築物需檢核。'); }
+  else { A=0.4*SDS; lvName='設計地震'; eq('A/g','0.4S<sub>DS</sub> = 0.4×'+f(SDS,3),f(A,4)); }
+  const r=MW_TAB.find(x=>x[0]===region)||MW_TAB[0]; const Mw = isFinite(MwIn)&&MwIn>0? MwIn : r[{S:2,D:3,M:4}[level]];
+  eq('M<sub>w</sub>',(isFinite(MwIn)&&MwIn>0)?'自行輸入':'表 C11-1：'+r[1]+'（'+lvName+'）',f(Mw,1));
+  const methods = method==='both'? ['HBF','NCEER'] : [method];
+  const msf = {HBF:Math.pow(Mw/7.5,-1.8), NCEER:Math.pow(Mw/7.5,-2.56)};
+  methods.forEach(m=> eq('MSF<sub>'+m+'</sub>',m==='HBF'?'(M<sub>w</sub>/7.5)<sup>−1.8</sup>（式 C11-4）':'(M<sub>w</sub>/7.5)<sup>−2.56</sup>（式 C11-16）',f(msf[m],4)));
+  eq('N<sub>60</sub>','N × ER/60，ER = '+f(ER,0)+'%',f(ER/60,4)+' N');
+  sec('二、各試驗點計算');
+  note('CSR = 0.65(A/g)(σ<sub>v0</sub>/σ<sub>v0</sub>\')r<sub>d</sub>（式 C11-9）；C<sub>N</sub> = (P<sub>a</sub>/σ<sub>v0</sub>\')<sup>0.5</sup> ≤ 1.7，P<sub>a</sub> = '+f(Pa,2)+' tf/m²；FL = CRR/CSR，FL < 1 判定液化（式 11-1）。');
+  if(methods.includes('HBF')) note('HBF：r<sub>d</sub> = 1 − 0.01z（z ≤ 10 m）、1.2 − 0.03z（10 < z ≤ 20 m）；(N<sub>1</sub>)<sub>60cs</sub> = K<sub>s</sub>(N<sub>1</sub>)<sub>60</sub>，K<sub>s</sub> = 1（FC ≤ 10%）、1 + 0.07√(FC − 10)（FC > 10%）；CRR<sub>7.5</sub> = 0.08 + 0.0035(N<sub>1</sub>)<sub>60cs</sub> / [1 − (N<sub>1</sub>)<sub>60cs</sub>/39]。');
+  if(methods.includes('NCEER')) note('NCEER：r<sub>d</sub> 採 Blake 近似式（式 C11-23）；(N<sub>1</sub>)<sub>60cs</sub> = α + β(N<sub>1</sub>)<sub>60</sub>；CRR<sub>7.5</sub> = 1/(34 − N) + N/135 + 50/(10N + 45)² − 1/200，N = (N<sub>1</sub>)<sub>60cs</sub> < 30。');
+  warn('耐震規範 11.1.3 解說之 HBF 係數係自國土署 PDF 影像判讀（CRR 分母 39、K<sub>s</sub> 根號項），引用前請對照規範原文。');
+  const PL={}; methods.forEach(m=>PL[m]=0);
+  const sorted=[...pts].filter(p=>isFinite(p.z)&&isFinite(p.N)).sort((a,b)=>a.z-b.z);
+  sorted.forEach((p,k)=>{
+    const z=p.z, i=layerIndexAt(layers,z), L=layers[i];
+    const sv=sigTotal(layers,0,z,0), u= z>Dw? gw*(z-Dw):0, svp=sv-u;
+    const row={z,N:p.N,FC:p.FC,PI:p.PI,layer:i+1,sv,svp,res:{}};
+    // 代表厚度
+    const za = k===0? Math.max(0,z-(sorted[1]?(sorted[1].z-z)/2:0.75)) : (z+sorted[k-1].z)/2;
+    const zb = k===sorted.length-1? Math.min(20,z+(sorted[k-1]?(z-sorted[k-1].z)/2:0.75)) : (z+sorted[k+1].z)/2;
+    row.dz=Math.max(0,Math.min(zb,20)-Math.max(za,0));
+    let skip='';
+    if(z>20) skip='深度 > 20 m'; else if(z<=Dw) skip='地下水位以上'; else if(L.type==='U') skip='黏性土層'; else if(isFinite(p.PI)&&p.PI>=7) skip='PI ≥ 7';
+    row.skip=skip;
+    const N60=p.N*ER/60, CN=Math.min(Math.sqrt(Pa/svp),1.7), N160=CN*N60; row.N60=N60; row.CN=CN; row.N160=N160;
+    methods.forEach(m=>{
+      let rd,N1cs,crr;
+      const FC=isFinite(p.FC)?p.FC:0;
+      if(m==='HBF'){ rd= z<=10? 1-0.01*z : 1.2-0.03*z; const Ks= FC<=10?1:1+0.07*Math.sqrt(FC-10); N1cs=Ks*N160; crr = N1cs>=39? Infinity : 0.08+0.0035*N1cs/(1-N1cs/39); }
+      else { const zz=z, s=Math.sqrt(zz); rd=(1-0.4113*s+0.04052*zz+0.001753*zz*s)/(1-0.4177*s+0.05729*zz-0.006205*zz*s+0.00121*zz*zz);
+        const al= FC<5?0: FC<=35? Math.exp(1.76-Math.pow(190/(FC*FC),1)) : 5; const be= FC<5?1: FC<=35? 0.99+Math.pow(FC,1.5)/1000 : 1.2;
+        N1cs=al+be*N160; crr = N1cs>=30? Infinity : 1/(34-N1cs)+N1cs/135+50/Math.pow(10*N1cs+45,2)-1/200; }
+      const csr=0.65*A*(sv/svp)*rd, CRR=crr*msf[m], FL= skip? NaN : CRR/csr;
+      row.res[m]={rd,N1cs,crr,CRR,csr,FL};
+      if(!skip && FL<1){ const w=10-0.5*z; PL[m]+=(1-FL)*w*row.dz; }
+    });
+    res.rows.push(row);
+  });
+  methods.forEach(m=>{
+    sec2(m+' 法');
+    tab(['z (m)','層','N','FC (%)','σ<sub>v</sub>','σ<sub>v</sub>\'','r<sub>d</sub>','CSR','C<sub>N</sub>','(N<sub>1</sub>)<sub>60</sub>','(N<sub>1</sub>)<sub>60cs</sub>','CRR<sub>7.5</sub>','CRR','FL','Δz (m)'],
+      res.rows.map(r=>{ const x=r.res[m]; return [f(r.z,2),r.layer,f(r.N,0),isFinite(r.FC)?f(r.FC,0):'—',f(r.sv,2),f(r.svp,2),f(x.rd,3),f(x.csr,3),f(r.CN,3),f(r.N160,2),f(x.N1cs,2),isFinite(x.crr)?f(x.crr,3):'不液化',isFinite(x.CRR)?f(x.CRR,3):'—',
+        r.skip? '<span class="tag na">'+r.skip+'</span>' : (x.FL<1?'<span class="tag ng">'+f(x.FL,3)+'</span>':'<span class="tag ok">'+(isFinite(x.FL)?f(x.FL,3):'∞')+'</span>'), f(r.dz,2)]; }));
+  });
+  sec('三、液化潛能指數 P<sub>L</sub>（Iwasaki 1982）');
+  note('P<sub>L</sub> = ∫<sub>0</sub><sup>20</sup> F(z)·w(z) dz，F = 1 − FL（FL < 1）否則 0，w(z) = 10 − 0.5z；各試驗點代表其上下相鄰點中點間之厚度 Δz。P<sub>L</sub> < 5 低潛能、5 ≤ P<sub>L</sub> ≤ 15 中潛能、P<sub>L</sub> > 15 高潛能（國內液化潛勢圖慣用分級，非規範條文）。');
+  methods.forEach(m=>{ const p=PL[m]; eq('P<sub>L</sub>（'+m+'）','Σ(1 − FL)(10 − 0.5z)Δz',f(p,2)+'　'+(p<5?'低潛能':p<=15?'中潛能':'高潛能')); });
+  res.PL=PL; res.methods=methods; res.A=A; res.Mw=Mw;
+  return res;
+}
+
+/* ================= 樁基礎承載力（基規 5.3） ================= */
+const NQ_TAB={phi:[26,28,30,31,32,33,34,35,36,37,38,39,40],drv:[10,15,21,24,29,35,42,50,62,77,96,120,145],bor:[5,8,10,12,14,17,21,25,30,38,48,60,72]};
+function nqStar(phi,drv){ const P=NQ_TAB.phi, V=drv?NQ_TAB.drv:NQ_TAB.bor; if(phi<=P[0]) return V[0]*(phi<P[0]?0:1); if(phi>=P[P.length-1]) return V[V.length-1];
+  for(let i=0;i<P.length-1;i++) if(phi>=P[i]&&phi<=P[i+1]) return V[i]+(V[i+1]-V[i])*(phi-P[i])/(P[i+1]-P[i]); }
+const FS_PILE={comp:{test:{L:[1.8,2.5],S:[1.3,1.8],U:[1.1,1.3]},form:{L:[2.5,3.5],S:[1.8,2.5],U:[1.2,1.5]}},tens:{test:{L:2.0,S:1.5,U:1.2},form:{L:5.0,S:3.0,U:2.4}}};
+const PTYPE={drv:'打入式',bor:'鑽掘式',pre:'植入式（預鑽孔）',mid:'植入式（中掘）'};
+function pile(inp){
+  const T=stepper(), {sec,sec2,eq,note,warn,tab,chk}=T;
+  const {ptype,D,Dt,Lb,meth,alpha,K,dRatio,Ncs,crit,lc,fsBy,Dw,gw,layers,P,doUp,gc,doNF,npType,beta_c,beta_s,sigSa}=inp;
+  const res={ok:true,S:T.S};
+  if(!(D>0)||!(Lb>Dt)||!(Dt>=0)){ res.ok=false; res.err='請輸入樁徑、樁頂與樁底深度（樁底 > 樁頂）'; return res; }
+  if(!validLayers(layers)){ res.ok=false; res.err='請完整輸入地層底深與單位重'; return res; }
+  const drv = ptype==='drv';
+  const svp=z=>{ let s=0; for(const g of segments(layers,0,z,Dw)) s+=(layers[g.i].gt-(g.wet?gw:0))*(g.b-g.a); return s; };
+  const zc = Dt + 20*D; // 臨界深度（自樁頂起算 20D）
+  const svpC=z=> crit? svp(Math.min(z,Math.max(zc,Dt))) : svp(z);
+  const Ab=Math.PI*D*D/4, per=Math.PI*D, Lp=Lb-Dt;
+  sec('一、基樁資料');
+  eq('樁種','',PTYPE[ptype]); eq('D','樁徑',f(D,2),'m'); eq('L','樁長 = '+f(Lb,2)+' − '+f(Dt,2),f(Lp,2),'m');
+  eq('A<sub>b</sub>','πD²/4',f(Ab,4),'m²'); eq('周長','πD',f(per,4),'m');
+  if(meth==='static'){ note('靜力學公式（式 5.3-3、5.3-4）：黏性土 f<sub>s</sub> = αc<sub>u</sub>；砂性土 f<sub>s</sub> = Kσ<sub>v</sub>\'tanδ；q<sub>b</sub>：黏性土 c<sub>u</sub>N<sub>c</sub>*，砂性土 σ<sub>v</sub>\'N<sub>q</sub>*（表-解 5.3-3）。'); if(crit) note('臨界深度採 20D（解說建議）：z > 樁頂 + 20D = '+f(zc,2)+' m 時，σ<sub>v</sub>\' 取臨界深度處之值。'); }
+  else note('SPT-N 經驗式（表 5.3-2，僅適用砂性土層）：'+PTYPE[ptype]+' f<sub>s</sub> = '+(ptype==='mid'?'N/10 ≤ 5':'N/3 ≤ 15')+'，q<sub>b</sub> = '+({drv:'30N',bor:'7.5N',pre:'25N',mid:'25N'}[ptype])+'（N ≤ 50）；黏性土層仍以 αc<sub>u</sub> 計。');
+  // 樁周摩擦
+  sec('二、樁表面摩擦阻力 Q<sub>s</sub>');
+  const rows=[]; let Qs=0;
+  const fsAt=(i,zm)=>{ const L=layers[i];
+    if(L.type==='U') return {fs:alpha*L.su, how:'α S<sub>u</sub> = '+f(alpha,2)+'×'+f(L.su,2)};
+    if(meth==='spt'){ const N=Math.min(L.N,50); const fs= ptype==='mid'? Math.min(N/10,5) : Math.min(N/3,15); return {fs, how:(ptype==='mid'?'N/10':'N/3')+'，N = '+f(L.N,0)}; }
+    const s=svpC(zm), d=dRatio*L.phi; return {fs:K*s*Math.tan(d*D2R)+0, how:'Kσ<sub>v</sub>\'tanδ = '+f(K,2)+'×'+f(s,2)+'×tan'+f(d,1)+'°'}; };
+  const tops=layerTops(layers);
+  const segs=[];
+  layers.forEach((L,i)=>{ const a=Math.max(tops[i],Dt), b=Math.min(L.bot,Lb); if(b-a<=1e-9) return; segs.push({i,a,b}); });
+  segs.forEach(s=>{ // 細分以反映 σv' 變化
+    const n=Math.max(1,Math.ceil((s.b-s.a)/1)); let q=0; let how='';
+    for(let k=0;k<n;k++){ const z1=s.a+(s.b-s.a)*k/n, z2=s.a+(s.b-s.a)*(k+1)/n; const r=fsAt(s.i,(z1+z2)/2); q+=r.fs*per*(z2-z1); if(k===Math.floor(n/2)) how=r.how; }
+    const L=layers[s.i]; s.Q=q; Qs+=q; rows.push([s.i+1,L.name||'',L.type,f(s.a,2)+'~'+f(s.b,2),f(s.b-s.a,2),how,f(q/(per*(s.b-s.a)),3),f(q,2)]); });
+  tab(['層','代號','類型','深度 (m)','h (m)','f<sub>s</sub> 計算（層中點）','平均 f<sub>s</sub> (tf/m²)','Q<sub>s</sub> (tf)'],rows);
+  eq('Q<sub>s</sub>','Σ f<sub>s</sub>·πD·h',f(Qs,2),'tf');
+  // 端點
+  sec('三、樁端點支承力 Q<sub>b</sub>');
+  const ib=layerIndexAt(layers,Lb-1e-6), Lt=layers[ib]; let qb, how;
+  if(Lt.type==='U'){ qb=Lt.su*Ncs; how='c<sub>u</sub>N<sub>c</sub>* = '+f(Lt.su,2)+' × '+f(Ncs,1)+'（式 解5.3-4）'; }
+  else if(meth==='spt'){
+    const up = drv? 4*D : D; const z1=Lb-up, z2=Lb+D; let sn=0,h=0; for(const g of segments(layers,z1,z2,NaN)){ sn+=Math.min(layers[g.i].N,50)*(g.b-g.a); h+=g.b-g.a; }
+    const Nb=Math.min(sn/h,50), c={drv:30,bor:7.5,pre:25,mid:25}[ptype]; qb=c*Nb; how=f(c,1)+'N̄ = '+f(c,1)+'×'+f(Nb,1)+'（N̄ 取樁端上 '+(drv?'4D':'1D')+'～下 1D 平均，≤ 50）';
+  } else { const s=svpC(Lb), Nq=nqStar(Lt.phi,drv||ptype==='pre'); qb=s*Nq; how='σ<sub>v</sub>\'N<sub>q</sub>* = '+f(s,2)+' × '+f(Nq,1)+'（φ = '+f(Lt.phi,1)+'°，'+(drv||ptype==='pre'?'打入式大位移':'鑽掘式')+'，表-解 5.3-3）'; }
+  eq('樁端地層','第 '+(ib+1)+' 層 '+(Lt.name||''),Lt.type);
+  eq('q<sub>b</sub>',how,f(qb,2),'tf/m²');
+  const Qb=qb*Ab; eq('Q<sub>b</sub>','q<sub>b</sub>A<sub>b</sub> = '+f(qb,2)+' × '+f(Ab,4),f(Qb,2),'tf');
+  if(Lp/D<10) warn('貫入長徑比 L/D < 10，端點承載比重大，應檢討其有效發揮並檢核沉陷（5.3.1 解說）。');
+  // 容許
+  sec('四、容許垂直支承力（式 5.3-1、5.3-2）');
+  const Qu=Qs+Qb; eq('Q<sub>u</sub>','Q<sub>s</sub> + Q<sub>b</sub>',f(Qu,2),'tf');
+  const lcN={L:'常時',S:'短期',U:'極限限界'}; const fsv=FS_PILE.comp[fsBy][lc];
+  note('表 5.3-1：'+(fsBy==='test'?'樁載重試驗':'支承力推估公式')+'、'+lcN[lc]+'載重：FS<sub>1</sub> = '+fsv[0]+'，FS<sub>2</sub> = '+fsv[1]+'。');
+  const Qa=Qs/fsv[0]+Qb/fsv[1]; eq('Q<sub>a</sub>','Q<sub>s</sub>/FS<sub>1</sub> + Q<sub>b</sub>/FS<sub>2</sub> = '+f(Qs,2)+'/'+fsv[0]+' + '+f(Qb,2)+'/'+fsv[1],f(Qa,2),'tf');
+  res.Qs=Qs; res.Qb=Qb; res.Qu=Qu; res.Qa=Qa;
+  if(isFinite(P)&&P>0){ res.okP=P<=Qa; chk('P = '+f(P,2)+(P<=Qa?' ≤ ':' > ')+'Q<sub>a</sub> = '+f(Qa,2)+' tf',P<=Qa); }
+  // 拉拔
+  if(doUp){
+    sec('五、單樁容許拉拔力（式 5.3-5）');
+    let Wp=0; for(const g of segments(layers,Dt,Lb,Dw)) Wp+=(gc-(g.wet?gw:0))*Ab*(g.b-g.a);
+    eq('W<sub>p</sub>','樁體有效重（γ<sub>c</sub> = '+f(gc,2)+'，水下扣浮力）',f(Wp,2),'tf');
+    const fsT=FS_PILE.tens[fsBy][lc]; note('表 5.3-3：'+(fsBy==='test'?'樁載重試驗':'支承力推估公式')+'、'+lcN[lc]+'：FS = '+fsT+'。f<sub>s</sub> 沿用第二項（解說表-解 5.3-2 指出受拉時 K 較小，可視需要降低 K 重算）。');
+    const Ra=Wp+Qs/fsT; eq('R<sub>a</sub>','W<sub>p</sub> + Q<sub>s</sub>/FS = '+f(Wp,2)+' + '+f(Qs,2)+'/'+fsT,f(Ra,2),'tf'); res.Ra=Ra;
+  }
+  // 負摩擦力
+  if(doNF){
+    sec((doUp?'六':'五')+'、負摩擦力檢討（5.3.4）');
+    let zcb=Dt; layers.forEach((L,i)=>{ if(L.type==='U' && tops[i]<Lb) zcb=Math.max(zcb,Math.min(L.bot,Lb)); });
+    const factor={fric:0.8,sand:0.9,rock:1.0}[npType], Lref = npType==='fric'? Lp : (zcb-Dt);
+    const Ln=factor*Lref, zN=Dt+Ln;
+    eq('L','樁頂至'+(npType==='fric'?'樁底（摩擦樁）':'壓縮層底部'),f(Lref,2),'m');
+    eq('L<sub>n</sub>',f(factor,1)+'L（式 解5.3-'+({fric:12,sand:13,rock:14}[npType])+'）',f(Ln,2),'m'); eq('中立點深度','GL−',f(zN,2),'m');
+    let Pfn=0; const r2=[];
+    segments(layers,Dt,zN,NaN).forEach(g=>{ const L=layers[g.i], b=L.type==='U'?beta_c:beta_s; const n=Math.max(1,Math.ceil(g.b-g.a)); let q=0; for(let k=0;k<n;k++){ const z=g.a+(g.b-g.a)*(k+0.5)/n; q+=b*svp(z)*per*(g.b-g.a)/n; } Pfn+=q; r2.push([g.i+1,L.name||'',f(g.a,2)+'~'+f(g.b,2),f(b,2),f(q,2)]); });
+    note('f<sub>n</sub> = βσ<sub>v</sub>\'（式 解5.3-15），β：黏性土 '+f(beta_c,2)+'、砂性土 '+f(beta_s,2)+'（表-解 5.3）。');
+    tab(['層','代號','深度 (m)','β','P<sub>fn</sub> (tf)'],r2); eq('P<sub>fn</sub>','Σβσ<sub>v</sub>\'πD·h',f(Pfn,2),'tf');
+    let Rf=0; segs.forEach(s=>{ const a=Math.max(s.a,zN); if(s.b<=a) return; Rf+=s.Q*(s.b-a)/(s.b-s.a); });
+    eq('R<sub>f</sub>','中立點以下正摩擦阻力',f(Rf,2),'tf'); eq('Q<sub>p</sub>','樁端極限支承力 = Q<sub>b</sub>',f(Qb,2),'tf');
+    if(isFinite(P)&&P>0){ const lhs=P+Pfn, rhs=(Qb+Rf)/1.2; res.okNF=lhs<=rhs;
+      chk('P + P<sub>fn</sub> = '+f(lhs,2)+(lhs<=rhs?' ≤ ':' > ')+'(Q<sub>p</sub> + R<sub>f</sub>)/1.2 = '+f(rhs,2)+' tf（式 5.3-8）',lhs<=rhs);
+      if(isFinite(sigSa)&&sigSa>0){ const st=(lhs)/Ab; chk('(P + P<sub>fn</sub>)/A<sub>p</sub> = '+f(st,1)+(st<=sigSa?' ≤ ':' > ')+'σ<sub>sa</sub> = '+f(sigSa,1)+' tf/m²（式 5.3-7）',st<=sigSa); }
+    } else note('輸入樁頂長期軸向荷重 P 才能檢核式 5.3-7、5.3-8。');
+    res.Pfn=Pfn;
+  }
+  return res;
+}
+
+/* ================= 建物抗浮（基規 2.6、2.12） ================= */
+function buoy(inp){
+  const T=stepper(), {sec,eq,note,warn,tab,chk}=T;
+  const {A,Db,Dw,hp,gw,WD,Wsoil,Wwall,nP,Ra,Tanc,FSr}=inp;
+  const res={ok:true,S:T.S};
+  if(!(A>0)||!(Db>0)){ res.ok=false; res.err='請輸入基礎底面積與板底深度'; return res; }
+  sec('一、上舉水壓力（2.12）');
+  const hw = isFinite(hp)? Db-hp : Db-Dw;
+  eq('設計水位',isFinite(hp)?'承壓水頭（GL−'+f(hp,2)+' m）':'地下水位 GL−'+f(Dw,2)+' m',isFinite(hp)?f(hp,2):f(Dw,2),'m');
+  eq('h<sub>w</sub>','板底深度 − 水位深度 = '+f(Db,2)+' − '+f(isFinite(hp)?hp:Dw,2),f(hw,2),'m');
+  if(hw<=0){ note('水位低於基礎板底，無上浮問題。'); res.FS=Infinity; res.U=0; return res; }
+  const U=gw*hw*A; eq('U','γ<sub>w</sub>·h<sub>w</sub>·A = '+f(gw)+' × '+f(hw,2)+' × '+f(A,2),f(U,1),'tf');
+  note('設計水位應考慮季節變化、淹水可能（可高於地表，輸入負值）及地下水回升（2.6 解說）。');
+  sec('二、抗浮力');
+  const Rp=(nP||0)*(Ra||0);
+  tab(['項目','說明','力 (tf)'],[['W<sub>D</sub>','結構體（含基礎、連續壁）靜載重',f(WD,1)],['W<sub>s</sub>','頂板上方有效覆土重',f(Wsoil||0,1)],['R<sub>p</sub>','抗浮樁 '+(nP||0)+' 支 × 容許拉拔力 '+f(Ra||0,1),f(Rp,1)],['T<sub>a</sub>','抗浮地錨容許拉力合計',f(Tanc||0,1)],['F<sub>w</sub>','連續壁摩擦力（僅列計算二）',f(Wwall||0,1)]]);
+  const R1=WD+(Wsoil||0)+Rp+(Tanc||0), R2=R1+(Wwall||0);
+  sec('三、抗浮安全係數');
+  const FS1=R1/U, FS2=R2/U; res.FS=FS1; res.FS2=FS2; res.U=U;
+  eq('FS（不計壁摩擦）','(W<sub>D</sub> + W<sub>s</sub> + R<sub>p</sub> + T<sub>a</sub>) / U = '+f(R1,1)+' / '+f(U,1),f(FS1,3));
+  chk('FS = '+f(FS1,3)+(FS1>=FSr?' ≥ ':' < ')+'需求 '+f(FSr,2),FS1>=FSr);
+  if(Wwall>0){ eq('FS（計入壁摩擦）',f(R2,1)+' / '+f(U,1),f(FS2,3)); }
+  eq('FS（僅靜載重）','(W<sub>D</sub> + W<sub>s</sub>) / U',f((WD+(Wsoil||0))/U,3));
+  note('需求值依表-解 2.12-1 參考：臺北捷運 CEDC(2019) 施工期間 1.03（不計壁摩擦）、完工後 1.07；CEDM(1988) 1.05（僅結構及回填）、1.2（計土壤抗剪）；日本明挖覆蓋 1.1、駐車場指針 1.1。規範本身未訂單一值。');
+  note('地下室超挖範圍應另檢核局部抗浮（2.12 解說）；抗浮樁拉拔力須符合 5.3.2。');
+  return res;
+}
+
+/* ================= 工址地盤分類（耐震規範 2.5） ================= */
+function siteClass(inp){
+  const T=stepper(), {sec,eq,note,warn,tab}=T;
+  const {layers,taipei}=inp;
+  const res={ok:true,S:T.S};
+  if(!validLayers(layers)){ res.ok=false; res.err='請完整輸入地層底深與單位重'; return res; }
+  sec('一、各層剪力波速 V<sub>si</sub>（式 2-5b、2-5c）');
+  note('黏性土：有 q<sub>u</sub> 時 V<sub>si</sub> = 120q<sub>ui</sub><sup>0.36</sup>（q<sub>u</sub> = 2S<sub>u</sub>，kgf/cm²），否則 V<sub>si</sub> = 100N<sub>i</sub><sup>1/3</sup>（2 ≤ N ≤ 25）；砂性土：V<sub>si</sub> = 80N<sub>i</sub><sup>1/3</sup>（1 ≤ N ≤ 50）；有實測 V<sub>s</sub> 時優先採用。');
+  warn('式 2-5b 黏性土係數（120q<sub>u</sub><sup>0.36</sup>、100N<sup>1/3</sup>）自國土署 PDF 擷取時文字不清，引用前請對照耐震規範原文。');
+  const tops=layerTops(layers); let sumd=0,sumt=0; const rows=[];
+  const last=layers[layers.length-1];
+  const segs=[]; layers.forEach((L,i)=>{ const a=tops[i], b=Math.min(L.bot,30); if(b>a) segs.push({i,a,b}); });
+  if(last.bot<30){ segs.push({i:layers.length-1,a:last.bot,b:30,ext:true}); warn('地層表僅至 '+f(last.bot,1)+' m，'+f(last.bot,1)+'～30 m 以最底層參數延伸。'); }
+  for(const s of segs){ const L=layers[s.i]; let Vs, how;
+    if(isFinite(L.Vs)&&L.Vs>0){ Vs=L.Vs; how='實測'; }
+    else if(L.type==='U' && isFinite(L.su)&&L.su>0){ const qu=2*L.su/10; Vs=120*Math.pow(qu,0.36); how='120×'+f(qu,3)+'<sup>0.36</sup>'; }
+    else if(isFinite(L.N)){ if(L.type==='U'){ const N=Math.min(Math.max(L.N,2),25); Vs=100*Math.cbrt(N); how='100×'+f(N,0)+'<sup>1/3</sup>'; } else { const N=Math.min(Math.max(L.N,1),50); Vs=80*Math.cbrt(N); how='80×'+f(N,0)+'<sup>1/3</sup>'; } }
+    else { res.ok=false; res.err='第 '+(s.i+1)+' 層缺 N 值、S<sub>u</sub> 或實測 V<sub>s</sub>'; return res; }
+    const d=s.b-s.a; sumd+=d; sumt+=d/Vs; rows.push([s.i+1,(L.name||'')+(s.ext?'（延伸）':''),L.type,f(s.a,2)+'~'+f(s.b,2),f(d,2),isFinite(L.N)?f(L.N,0):'—',how,f(Vs,1),f(d/Vs,4)]); }
+  tab(['層','代號','類型','深度 (m)','d<sub>i</sub> (m)','N','V<sub>si</sub> 計算','V<sub>si</sub> (m/s)','d<sub>i</sub>/V<sub>si</sub>'],rows);
+  sec('二、V<sub>S30</sub> 及地盤分類（式 2-5a）');
+  const Vs30=sumd/sumt; eq('V<sub>S30</sub>','Σd<sub>i</sub> / Σ(d<sub>i</sub>/V<sub>si</sub>) = '+f(sumd,1)+' / '+f(sumt,4),f(Vs30,1),'m/s');
+  const cls = Vs30>=270?'第一類地盤（堅實）': Vs30>=180?'第二類地盤（普通）':'第三類地盤（軟弱）';
+  eq('分類','V<sub>S30</sub> ≥ 270：第一類；180 ≤ V<sub>S30</sub> < 270：第二類；V<sub>S30</sub> < 180：第三類',cls);
+  if(taipei) warn('臺北盆地不適用 V<sub>S30</sub> 分類，應依臺北盆地微分區（臺北一、二、三區，規範 2.7）決定。');
+  res.Vs30=Vs30; res.cls=cls; return res;
+}
+
 </script>
 
 <script>
 /* ================= UI 狀態 ================= */
 /* ---- 共用地層 ---- */
-const LKEYS=['name','type','bot','gt','c','phi','su','E','e0','Cc','Cs','ocr','Ca'];
+const LKEYS=['name','type','bot','gt','c','phi','su','E','e0','Cc','Cs','ocr','Ca','N','FC','Vs'];
 const SHARED_NOTE='<p class="hint" style="color:#1f5fa8">★ 地層表與地下水位為五個分頁共用，在任一分頁修改，其他分頁會同步。</p>';
 const BL=()=>Object.fromEntries(LKEYS.map(k=>[k,k==='type'?'D':'']));
 const EX_LAYERS=()=>[
- {name:'CL 回填黏土',type:'U',bot:4,gt:1.9,c:0.5,phi:26,su:3,E:800,e0:0.9,Cc:0.3,Cs:0.05,ocr:2,Ca:''},
- {name:'SM 粉土質砂',type:'D',bot:12,gt:1.95,c:0,phi:30,su:'',E:1500,e0:'',Cc:'',Cs:'',ocr:'',Ca:''},
- {name:'CL 黏土',type:'U',bot:22,gt:1.85,c:1,phi:26,su:6,E:1500,e0:0.85,Cc:0.25,Cs:0.04,ocr:1.3,Ca:''},
- {name:'GM 卵礫石',type:'D',bot:40,gt:2.1,c:0,phi:35,su:'',E:8000,e0:'',Cc:'',Cs:'',ocr:'',Ca:''}];
+ {name:'CL 回填黏土',type:'U',bot:4,gt:1.9,c:0.5,phi:26,su:3,E:800,e0:0.9,Cc:0.3,Cs:0.05,ocr:2,Ca:'',N:4,FC:'',Vs:''},
+ {name:'SM 粉土質砂',type:'D',bot:12,gt:1.95,c:0,phi:30,su:'',E:1500,e0:'',Cc:'',Cs:'',ocr:'',Ca:'',N:12,FC:25,Vs:''},
+ {name:'CL 黏土',type:'U',bot:22,gt:1.85,c:1,phi:26,su:6,E:1500,e0:0.85,Cc:0.25,Cs:0.04,ocr:1.3,Ca:'',N:8,FC:'',Vs:''},
+ {name:'GM 卵礫石',type:'D',bot:40,gt:2.1,c:0,phi:35,su:'',E:8000,e0:'',Cc:'',Cs:'',ocr:'',Ca:'',N:50,FC:'',Vs:450}];
 let LAY = JSON.parse(localStorage.getItem('geoLAY')||'null') || {layers:EX_LAYERS()};
 LAY.layers = LAY.layers.map(L=>Object.assign(BL(),L));
-const DW_KEYS={SF:'Dw',UP:'Dw',BW:'Dwr',EP:'Dw',ST:'Dw'};
+const DW_KEYS={SF:'Dw',UP:'Dw',BW:'Dwr',EP:'Dw',ST:'Dw',LQ:'Dw',PL:'Dw',BY:'Dw',SC:'Dw'};
 function stOf(id){ return id==='SF'?SF: id==='UP'?UP: getSt(PAGES[id]); }
 function linkLayers(){ ['SF','UP'].concat(Object.keys(PAGES)).forEach(id=>{ const o=stOf(id); if(o) o.layers=LAY.layers; }); saveLAY(); }
 function saveLAY(){ localStorage.setItem('geoLAY',JSON.stringify(LAY)); }
@@ -849,9 +1059,9 @@ let SF = JSON.parse(localStorage.getItem('geoSF')||'null') || exSF();
 let UP = JSON.parse(localStorage.getItem('geoUP')||'null') || exUP();
 let TAB = localStorage.getItem('geoTab') || 'SF';
 
-function showTab(t){ const ids=['SF','UP'].concat(Object.keys(PAGES)); if(!ids.includes(t)) t='SF'; TAB=t; localStorage.setItem('geoTab',t);
+function showTab(t){ const ids=['OV','SF','UP'].concat(Object.keys(PAGES)); if(!ids.includes(t)) t='OV'; TAB=t; localStorage.setItem('geoTab',t);
   ids.forEach(k=>{ document.getElementById('page'+k).classList.toggle('hide',t!==k); document.getElementById('tab'+k).classList.toggle('on',t===k); });
-  if(window._inited){ if(t==='SF'){ $('sf_Dw').value=SF.Dw??''; renderSFForm(); calcSF(); } else if(t==='UP'){ $('up_Dw').value=UP.Dw??''; renderUPForm(); calcUP(); } else { bindPage(PAGES[t]); calcPage(PAGES[t]); } } }
+  if(window._inited){ if(t==='OV'){} else if(t==='SF'){ $('sf_Dw').value=SF.Dw??''; renderSFForm(); calcSF(); } else if(t==='UP'){ $('up_Dw').value=UP.Dw??''; renderUPForm(); calcUP(); } else { bindPage(PAGES[t]); calcPage(PAGES[t]); } } }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -1031,11 +1241,12 @@ function pageHTML(P){
       else L+=`<div class="row"><label>${fd.label}</label><span class="sym">${fd.sym||''}</span><span class="inl"><input type="${fd.t==='text'?'text':'number'}" step="any" data-f="${fd.k}">${fd.unit?`<span class="unit">${fd.unit}</span>`:''}</span></div>`;
     });
     if(c.layers){ L+=`<div class="row"><label>地層數目</label><span></span><select data-nl="1"></select></div><div style="overflow-x:auto"><table class="grid"><thead><tr><th>No</th>${c.layers.map(col=>`<th>${col.label}</th>`).join('')}</tr></thead><tbody data-lay="1"></tbody></table></div>`; }
+    if(c.rows){ L+=`<div class="row"><label>資料筆數</label><span></span><span class="inl"><select data-nr="1"></select> <button class="btn light noprint" data-paste="1" type="button">從 Excel 貼上</button></span></div><div style="overflow-x:auto"><table class="grid"><thead><tr><th>No</th>${c.rows.cols.map(col=>`<th>${col.label}</th>`).join('')}</tr></thead><tbody data-rows="1"></tbody></table></div>`; }
     if(c.hint) L+=`<p class="hint">${c.hint}</p>`; if(c.layers) L+=SHARED_NOTE;
     if(c.html) L+=c.html;
     L+='</div>';
   });
-  R=`<div class="printhead" data-ph="1"></div><div class="summary" data-sum="1"></div><div class="card"><h2>示意圖</h2><div data-diag="1"></div></div><div class="card"><h2>計算過程</h2><div class="calc" data-calc="1"></div></div>`;
+  R=applicHTML(P.id)+`<div class="printhead" data-ph="1"></div><div class="summary" data-sum="1"></div><div class="card"><h2>示意圖</h2><div data-diag="1"></div></div><div class="card"><h2>計算過程</h2><div class="calc" data-calc="1"></div></div>`;
   return `<div class="inp">${L}</div><div class="out">${R}</div>`;
 }
 function mountPage(P){
@@ -1050,10 +1261,10 @@ function bindPage(P){
   root.querySelectorAll('[data-f]').forEach(el=>{ const k=el.dataset.f;
     if(el.type==='checkbox'){ el.checked=!!st[k]; el.onchange=()=>{st[k]=el.checked; calcPage(P);}; }
     else { el.value=st[k]??''; el.oninput=el.onchange=()=>{st[k]=el.value; if(DW_KEYS[P.id]===k) syncDw(el.value,P.id); calcPage(P);}; } });
-  renderLayers(P);
+  renderLayers(P); renderRows(P);
 }
 function renderLayers(P){
-  const root=$('page'+P.id), st=getSt(P), cols=P.cards.find(c=>c.layers).layers;
+  const lc=P.cards.find(c=>c.layers); if(!lc) return; const root=$('page'+P.id), st=getSt(P), cols=lc.layers;
   const nl=root.querySelector('[data-nl]'); fillSelect(nl,20,st.layers.length);
   nl.onchange=e=>{ const n=+e.target.value; while(st.layers.length<n) st.layers.push(BL()); st.layers.length=n; renderLayers(P); calcPage(P); };
   const tb=root.querySelector('[data-lay]');
@@ -1196,16 +1407,160 @@ regPage({id:'ST',title:'基礎沉陷量',
     return {kpis:k,S:r.S,diag:diag+'<p class="hint">附加應力 Δσ<sub>z</sub> 與原有效覆土壓力 σ<sub>0</sub>\' 隨深度變化（tf/m²）。</p>'};
   }});
 
+/* ================= 適用時機（法規依據） ================= */
+const APPLIC={
+  SF:['一律','淺基礎之支承力為地基調查報告分析部分必列項目。','構造編 64 條；基規 3.3.2（分析部分）、4.3'],
+  ST:['一律','應推估地層受載重之可能沉陷量。','基規 3.3.2（分析部分）、4.4、4.5.4'],
+  PL:['一律（採樁基礎時）','樁基礎之容許垂直支承力；地層可能相對下陷時檢討負摩擦力。','基規 5.3.1、5.3.2、5.3.4'],
+  EP:['視條件','有地下室、擋土牆或擋土開挖時。','基規 7.3、第 8 章'],
+  BW:['視條件','擋土式開挖時：側向壓力平衡（貫入深度）；開挖面下為厚層黏土時：底面隆起。','基規 3.3.2（必要時：擋土開挖穩定性）、8.8.1、8.8.2'],
+  UP:['視條件','開挖至地下水位以下：透水層砂湧；開挖面下有不透水層覆蓋受壓水層：上舉。','基規 8.8.3、8.8.4'],
+  BY:['視條件','基礎底板位於地下水位以下（地下室、地下停車場等）。','基規 2.6、2.12'],
+  LQ:['視條件','五層以上或供公眾使用之建築物，位於砂土層有土壤液化之虞者。','構造編 64 條第 5 項第 1 款；基規 3.1.4、3.3.2；耐震規範 11.1.3'],
+  SC:['設計需要','結構耐震設計需工址地盤分類（V<sub>S30</sub>）以決定設計譜加速度；臺北盆地依微分區。','耐震規範 2.5、2.7']
+};
+const APPLIC_NOTE='條文係整理自法規轉載資料與規範 PDF，引用前請再對照原文。';
+function applicHTML(id){ const a=APPLIC[id]; if(!a) return ''; const cls=a[0].startsWith('一律')?'ok':'na';
+  return `<div class="card noprint-no" style="border-left:4px solid ${cls==='ok'?'#147a3d':'#a15c07'};padding:8px 12px"><span class="tag ${cls}" style="${cls==='na'?'background:#fff4e0;color:#a15c07':''}">${a[0]}</span>　<b>何時需要：</b>${a[1]}<br><span class="hint">依據：${a[2]}。${APPLIC_NOTE}</span></div>`; }
+
+/* ---- 列資料表（非共用，如 SPT 試驗點） ---- */
+function renderRows(P){
+  const root=$('page'+P.id), st=getSt(P), c=P.cards.find(c=>c.rows); if(!c) return; const cols=c.rows.cols, key=c.rows.key;
+  const nr=root.querySelector('[data-nr]'); fillSelect(nr,60,st[key].length);
+  nr.onchange=e=>{ const n=+e.target.value; while(st[key].length<n) st[key].push({}); st[key].length=n; renderRows(P); calcPage(P); };
+  const tb=root.querySelector('[data-rows]');
+  tb.innerHTML=st[key].map((r,i)=>`<tr><td>${i+1}</td>${cols.map(col=>`<td><input type="number" step="any" data-r="${i}" data-k="${col.k}" value="${esc(r[col.k])}"></td>`).join('')}</tr>`).join('');
+  tb.querySelectorAll('[data-r]').forEach(el=>el.oninput=()=>{ st[key][+el.dataset.r][el.dataset.k]=el.value; calcPage(P); });
+  const pa=root.querySelector('[data-paste]'); if(pa) pa.onclick=()=>{ const t=prompt('從 Excel 複製（欄序：'+cols.map(c=>c.plain).join('、')+'）後貼上：'); if(!t) return;
+    st[key]=t.trim().split(/\r?\n/).map(l=>{ const v=l.split(/\t|,/); const o={}; cols.forEach((c,j)=>o[c.k]=(v[j]||'').trim()); return o; }).filter(o=>o[cols[0].k]!==''); renderRows(P); calcPage(P); };
+}
+
+/* ================= 頁面：土壤液化潛能 ================= */
+regPage({id:'LQ',title:'土壤液化潛能',
+  blank:()=>({method:'both',level:'D',SDS:'',SMS:'',taipei:false,region:'北',Mw:'',ER:70,Pa:10,Dw:'',gw:1,layers:[BL()],pts:[{}],pname:'',pno:'',pdes:'',pdesc:''}),
+  example:()=>({method:'both',level:'D',SDS:0.6,SMS:0.8,taipei:false,region:'中南',Mw:'',ER:70,Pa:10,Dw:2,gw:1,layers:EX_LAYERS(),
+    pts:[{z:1.5,N:5,FC:60,PI:12},{z:3,N:4,FC:70,PI:15},{z:4.5,N:6,FC:35,PI:''},{z:6,N:8,FC:25,PI:''},{z:7.5,N:10,FC:20,PI:''},{z:9,N:12,FC:18,PI:''},{z:10.5,N:15,FC:22,PI:''},{z:12,N:6,FC:80,PI:14},{z:15,N:9,FC:85,PI:16},{z:18,N:11,FC:90,PI:18}],
+    pname:'範例：液化潛能評估',pno:'EX-006',pdes:'',pdesc:'範例資料，數值僅供示範'}),
+  cards:[
+    {title:'地震條件',fields:[{k:'method',t:'sel',label:'評估方法',opts:[['both','HBF + NCEER 並列'],['HBF','HBF (2012)'],['NCEER','NCEER (2001)']]},
+      {k:'level',t:'sel',label:'地震等級',opts:[['D','設計地震（A = 0.4S<sub>DS</sub>）'],['S','中小度地震'],['M','最大考量地震（A = 0.4S<sub>MS</sub>）']]},
+      {k:'SDS',label:'設計譜加速度係數',sym:'S<sub>DS</sub> ='},{k:'SMS',label:'最大考量譜加速度係數',sym:'S<sub>MS</sub> ='},{k:'taipei',t:'chk',label:'位於臺北盆地（中小度地震用 /3.5）'},
+      {k:'region',t:'sel',label:'所在縣市（查 M<sub>w</sub>）',opts:MW_TAB.map(r=>[r[0],r[1]])},{k:'Mw',label:'自訂地震規模（空白＝查表）',sym:'M<sub>w</sub> ='},
+      {k:'ER',label:'SPT 能量比',sym:'ER =',unit:'%'},{k:'Pa',label:'大氣壓力',sym:'P<sub>a</sub> =',unit:'tf/m²'}],
+     hint:'S<sub>DS</sub>、S<sub>MS</sub> 由耐震規範第 2 章依工址地盤分類與震區求得。自由落錘 ER 一般取 70%、繩索滑輪 60%（無實測時）。'},
+    {title:'SPT 試驗點',rows:{key:'pts',cols:[{k:'z',label:'深度<br>(m)',plain:'深度'},{k:'N',label:'N 值',plain:'N'},{k:'FC',label:'細粒料<br>FC (%)',plain:'FC'},{k:'PI',label:'PI',plain:'PI'}]},
+     hint:'深度 20 m 內、地下水位以下、非黏性土層（共用地層表類型 D）且 PI < 7 之點才計算 FL。可按「從 Excel 貼上」一次貼入。'},
+    {title:'地層及地下水',fields:[{k:'Dw',label:'設計地下水位',sym:'D<sub>w</sub> =',unit:'m'},{k:'gw',label:'水單位重',sym:'γ<sub>w</sub> =',unit:'tf/m³'}],
+     layers:[{k:'name',t:'text',label:'地層代號'},{k:'type',t:'sel',label:'類型',opts:typeOpts.DU},{k:'bot',label:'底深<br>(m)'},{k:'gt',label:'γ<sub>t</sub><br>(tf/m³)'}],hint:'本頁僅用地層之底深、類型與單位重計算覆土應力。'},
+    {title:'設計資訊',fields:[{k:'pname',t:'text',label:'計畫名稱'},{k:'pno',t:'text',label:'計畫編號'},{k:'pdes',t:'text',label:'設計人員'},{k:'pdesc',t:'text',label:'設計說明'}]}],
+  calc(st){
+    const inp={method:st.method,level:st.level,SDS:num(st.SDS),SMS:num(st.SMS),taipei:st.taipei,region:st.region,MwIn:num(st.Mw),ER:num(st.ER)||60,Pa:num(st.Pa)||10,Dw:num(st.Dw),gw:num(st.gw)||1,
+      layers:st.layers.map(L=>L2n(L,['bot','gt'])),pts:st.pts.map(p=>({z:num(p.z),N:num(p.N),FC:num(p.FC),PI:num(p.PI)}))};
+    if(st.level==='M'?!(inp.SMS>0):!(inp.SDS>0)) return {err:'請輸入 '+(st.level==='M'?'S<sub>MS</sub>':'S<sub>DS</sub>')};
+    const r=liquef(inp); if(!r.ok) return {err:r.err};
+    const k=[]; r.methods.forEach(m=>{ const p=r.PL[m]; const nL=r.rows.filter(x=>!x.skip&&x.res[m].FL<1).length; k.push(['P<sub>L</sub>（'+m+'）',f(p,2),(p<5?'低':p<=15?'中':'高')+'液化潛能　FL<1 點數 '+nL,p<5?'ok':'ng']); });
+    k.push(['A/g、M<sub>w</sub>',f(r.A,3),'M<sub>w</sub> = '+f(r.Mw,1)]);
+    const zmax=20, ser=r.methods.map((m,j)=>({name:'FL '+m,color:j?'#1d4ed8':'#c2410c',pts:r.rows.filter(x=>!x.skip).map(x=>[Math.min(x.res[m].FL,3),x.z])}));
+    const diag=profileSVG({layers:inp.layers,zmax,series:ser,marks:[{z:inp.Dw,label:'▽ GWL '+f2(inp.Dw)}],
+      extra:(sx,sy)=>`<line x1="${sx(1)}" y1="${sy(0)}" x2="${sx(1)}" y2="${sy(zmax)}" stroke="#dc2626" stroke-dasharray="4 3"/><text x="${sx(1)+3}" y="${sy(0)+12}" font-size="10" fill="#dc2626">FL = 1</text>`+
+        r.rows.filter(x=>!x.skip).map(x=>r.methods.map((m,j)=>`<circle cx="${sx(Math.min(x.res[m].FL,3))}" cy="${sy(x.z)}" r="3.5" fill="${j?'#1d4ed8':'#c2410c'}"/>`).join('')).join('')});
+    return {kpis:k,S:r.S,diag:diag+'<p class="hint">FL 隨深度分布（FL > 3 以 3 繪示），紅色虛線為 FL = 1。</p>'};
+  }});
+
+/* ================= 頁面：樁基礎承載力 ================= */
+regPage({id:'PL',title:'樁基礎承載力',
+  blank:()=>({ptype:'bor',D:'',Dt:'',Lb:'',meth:'static',alpha:0.5,K:0.7,dRatio:'0.75',Ncs:6,crit:true,lc:'L',fsBy:'form',P:'',doUp:true,gc:2.4,doNF:false,npType:'sand',beta_c:0.25,beta_s:0.35,sigSa:'',Dw:'',gw:1,layers:[BL()],pname:'',pno:'',pdes:'',pdesc:''}),
+  example:()=>({ptype:'bor',D:1.0,Dt:2,Lb:30,meth:'static',alpha:0.5,K:0.7,dRatio:'0.75',Ncs:6,crit:true,lc:'L',fsBy:'form',P:250,doUp:true,gc:2.4,doNF:true,npType:'sand',beta_c:0.25,beta_s:0.35,sigSa:'',Dw:2,gw:1,layers:EX_LAYERS(),pname:'範例：鑽掘樁',pno:'EX-007',pdes:'',pdesc:'範例資料，數值僅供示範'}),
+  cards:[
+    {title:'基樁資料',fields:[{k:'ptype',t:'sel',label:'施工方式',opts:Object.entries(PTYPE)},{k:'D',label:'樁徑',sym:'D =',unit:'m'},{k:'Dt',label:'樁頂深度',sym:'GL−',unit:'m'},{k:'Lb',label:'樁底深度',sym:'GL−',unit:'m'},{k:'P',label:'樁頂長期軸向荷重',sym:'P =',unit:'tf'}]},
+    {title:'支承力計算',fields:[{k:'meth',t:'sel',label:'推估方法',opts:[['static','靜力學公式（5.3-3、5.3-4）'],['spt','SPT-N 經驗式（表 5.3-2）']]},
+      {k:'alpha',label:'黏土附著力折減',sym:'α ='},{k:'K',label:'側向土壓力係數',sym:'K ='},{k:'dRatio',t:'sel',label:'樁土摩擦角',sym:'δ/φ =',opts:[['0.3333333','1/3'],['0.5','1/2'],['0.6666667','2/3'],['0.75','3/4'],['1','1.0']]},
+      {k:'Ncs',label:'黏土端點支承因數',sym:'N<sub>c</sub>* ='},{k:'crit',t:'chk',label:'砂層採臨界深度 20D'},
+      {k:'lc',t:'sel',label:'載重情況',opts:[['L','常時載重'],['S','短期載重'],['U','極限限界狀態']]},{k:'fsBy',t:'sel',label:'安全係數依據',opts:[['form','支承力推估公式'],['test','樁載重試驗']]}],
+     hint:'α 一般 0.25～1.0（圖-解 5.3-1）；K：鑽掘樁約 0.7、打入式 0.5～2.0（表-解 5.3-2）；N<sub>c</sub>*：打入式 9.0、鑽掘式 6.0（解說）。N<sub>q</sub>* 依表-解 5.3-3 內插。'},
+    {title:'拉拔與負摩擦力',fields:[{k:'doUp',t:'chk',label:'計算單樁容許拉拔力（5.3.2）'},{k:'gc',label:'樁體單位重',sym:'γ<sub>c</sub> =',unit:'tf/m³'},
+      {k:'doNF',t:'chk',label:'檢討負摩擦力（5.3.4）'},{k:'npType',t:'sel',label:'中立點',opts:[['fric','摩擦樁 L<sub>n</sub> = 0.8L'],['sand','點承砂/砂礫 L<sub>n</sub> = 0.9L'],['rock','點承岩盤/土丹 L<sub>n</sub> = 1.0L']]},
+      {k:'beta_c',label:'負摩擦係數（黏土）',sym:'β ='},{k:'beta_s',label:'負摩擦係數（砂土）',sym:'β ='},{k:'sigSa',label:'樁材短期容許應力',sym:'σ<sub>sa</sub> =',unit:'tf/m²'}]},
+    {title:'地層及地下水',fields:[{k:'Dw',label:'地下水位深度',sym:'D<sub>w</sub> =',unit:'m'},{k:'gw',label:'水單位重',sym:'γ<sub>w</sub> =',unit:'tf/m³'}],
+     layers:[{k:'name',t:'text',label:'地層代號'},{k:'type',t:'sel',label:'類型',opts:typeOpts.DU},{k:'bot',label:'底深<br>(m)'},{k:'gt',label:'γ<sub>t</sub><br>(tf/m³)'},{k:'phi',label:'φ\'<br>(°)',dis:L=>L.type==='U'},{k:'su',label:'S<sub>u</sub><br>(tf/m²)',dis:L=>L.type==='D'},{k:'N',label:'N 值'}],
+     hint:'SPT 法需各層平均 N 值；黏性土層（U）一律以 αS<sub>u</sub> 計摩擦。'},
+    {title:'設計資訊',fields:[{k:'pname',t:'text',label:'計畫名稱'},{k:'pno',t:'text',label:'計畫編號'},{k:'pdes',t:'text',label:'設計人員'},{k:'pdesc',t:'text',label:'設計說明'}]}],
+  calc(st){
+    const inp={ptype:st.ptype,D:num(st.D),Dt:num(st.Dt)||0,Lb:num(st.Lb),meth:st.meth,alpha:num(st.alpha),K:num(st.K),dRatio:+st.dRatio,Ncs:num(st.Ncs),crit:st.crit,lc:st.lc,fsBy:st.fsBy,P:num(st.P),doUp:st.doUp,gc:num(st.gc)||2.4,
+      doNF:st.doNF,npType:st.npType,beta_c:num(st.beta_c),beta_s:num(st.beta_s),sigSa:num(st.sigSa),Dw:st.Dw===''?NaN:num(st.Dw),gw:num(st.gw)||1,layers:st.layers.map(L=>L2n(L,['bot','gt','phi','su','N']))};
+    const bad=inp.layers.find(L=>L.type==='U'?!(L.su>0):(inp.meth==='spt'?!isFinite(L.N):!isFinite(L.phi))); if(bad) return {err:'U 層需 Su；D 層需 '+(inp.meth==='spt'?'N 值':'φ\'')};
+    const r=pile(inp); if(!r.ok) return {err:r.err};
+    const k=[['容許垂直支承力 Q<sub>a</sub>',f(r.Qa,1)+' tf',isFinite(inp.P)?('P = '+f(inp.P,1)+' tf'):'Q<sub>u</sub> = '+f(r.Qu,1)+' tf',isFinite(inp.P)?(r.okP?'ok':'ng'):''],['摩擦 Q<sub>s</sub> / 端點 Q<sub>b</sub>',f(r.Qs,1)+' / '+f(r.Qb,1),'tf（極限）']];
+    if(inp.doUp) k.push(['容許拉拔力 R<sub>a</sub>',f(r.Ra,1)+' tf','式 5.3-5']);
+    if(inp.doNF) k.push(['負摩擦力 P<sub>fn</sub>',f(r.Pfn,1)+' tf',r.okNF===undefined?'':(r.okNF?'式 5.3-8 OK':'式 5.3-8 NG'),r.okNF===undefined?'':(r.okNF?'ok':'ng')]);
+    const zmax=Math.max(inp.Lb*1.1,inp.Lb+3);
+    const diag=profileSVG({layers:inp.layers,zmax,series:[],marks:[{z:inp.Dw,label:'▽ GWL '+f2(inp.Dw)},{z:inp.Lb,label:'樁底 '+f2(inp.Lb),color:'#111'}],
+      extra:(sx,sy)=>`<rect x="${135-Math.max(inp.D*12,6)/2}" y="${sy(inp.Dt)}" width="${Math.max(inp.D*12,6)}" height="${sy(inp.Lb)-sy(inp.Dt)}" fill="#6b7280" stroke="#111"/>`});
+    return {kpis:k,S:r.S,diag};
+  }});
+
+/* ================= 頁面：建物抗浮 ================= */
+regPage({id:'BY',title:'建物抗浮',
+  blank:()=>({A:'',Db:'',Dw:'',hp:'',gw:1,WD:'',Wsoil:'',Wwall:'',nP:'',Ra:'',Tanc:'',FSr:'1.07',layers:[BL()],pname:'',pno:'',pdes:'',pdesc:''}),
+  example:()=>({A:1200,Db:10,Dw:2,hp:'',gw:1,WD:8600,Wsoil:600,Wwall:1500,nP:20,Ra:60,Tanc:'',FSr:'1.07',layers:EX_LAYERS(),pname:'範例：三層地下室抗浮',pno:'EX-008',pdes:'',pdesc:'範例資料，數值僅供示範'}),
+  cards:[
+    {title:'基礎及水位',fields:[{k:'A',label:'基礎底面積',sym:'A =',unit:'m²'},{k:'Db',label:'基礎板底深度',sym:'GL−',unit:'m'},{k:'Dw',label:'設計地下水位',sym:'D<sub>w</sub> =',unit:'m'},{k:'hp',label:'承壓水頭深度（空白＝用 D<sub>w</sub>）',sym:'GL−',unit:'m'},{k:'gw',label:'水單位重',sym:'γ<sub>w</sub> =',unit:'tf/m³'}],
+     hint:'設計水位宜取長期觀測之保守值；易淹水地區可取地表或以上（輸入負值）。地下水位與其他分頁同步。'},
+    {title:'抗浮力',fields:[{k:'WD',label:'結構體靜載重（含基礎、連續壁）',sym:'W<sub>D</sub> =',unit:'tf'},{k:'Wsoil',label:'頂板上方有效覆土重',sym:'W<sub>s</sub> =',unit:'tf'},
+      {k:'nP',label:'抗浮樁支數'},{k:'Ra',label:'單樁容許拉拔力（見樁基頁）',sym:'R<sub>a</sub> =',unit:'tf'},{k:'Tanc',label:'抗浮地錨容許拉力合計',sym:'T<sub>a</sub> =',unit:'tf'},{k:'Wwall',label:'連續壁摩擦力（另列）',sym:'F<sub>w</sub> =',unit:'tf'},
+      {k:'FSr',t:'sel',label:'需求安全係數',opts:[['1.00','1.00（明挖覆蓋完工，不計壁摩擦）'],['1.03','1.03（CEDC 施工期間）'],['1.05','1.05（CEDM 僅結構及回填）'],['1.07','1.07（CEDC 完工後）'],['1.1','1.1（日本明挖覆蓋／駐車場指針）'],['1.2','1.2（CEDM 計土壤抗剪）']]}]},
+    {title:'設計資訊',fields:[{k:'pname',t:'text',label:'計畫名稱'},{k:'pno',t:'text',label:'計畫編號'},{k:'pdes',t:'text',label:'設計人員'},{k:'pdesc',t:'text',label:'設計說明'}]}],
+  calc(st){
+    const inp={A:num(st.A),Db:num(st.Db),Dw:num(st.Dw),hp:st.hp===''?NaN:num(st.hp),gw:num(st.gw)||1,WD:num(st.WD)||0,Wsoil:num(st.Wsoil)||0,Wwall:num(st.Wwall)||0,nP:num(st.nP)||0,Ra:num(st.Ra)||0,Tanc:num(st.Tanc)||0,FSr:+st.FSr};
+    if(!isFinite(inp.Dw)&&!isFinite(inp.hp)) return {err:'請輸入設計地下水位'};
+    const r=buoy(inp); if(!r.ok) return {err:r.err};
+    const k=[['抗浮安全係數 FS',isFinite(r.FS)?f(r.FS,3):'—','需求 '+f(inp.FSr,2)+'（不計壁摩擦）',r.FS>=inp.FSr?'ok':'ng'],['上舉力 U',f(r.U,1)+' tf','']];
+    if(inp.Wwall>0) k.push(['FS（計入壁摩擦）',f(r.FS2,3),'']);
+    return {kpis:k,S:r.S,diag:'<p class="hint">本分析不需示意圖。</p>'};
+  }});
+
+/* ================= 頁面：工址地盤分類 ================= */
+regPage({id:'SC',title:'工址地盤分類',
+  blank:()=>({taipei:false,Dw:'',layers:[BL()],pname:'',pno:'',pdes:'',pdesc:''}),
+  example:()=>({taipei:false,Dw:2,layers:EX_LAYERS(),pname:'範例：工址地盤分類',pno:'EX-009',pdes:'',pdesc:'範例資料，數值僅供示範'}),
+  cards:[
+    {title:'條件',fields:[{k:'taipei',t:'chk',label:'基地位於臺北盆地'},{k:'Dw',label:'地下水位深度（同步用）',sym:'D<sub>w</sub> =',unit:'m'}]},
+    {title:'地層（地表下 30 m）',layers:[{k:'name',t:'text',label:'地層代號'},{k:'type',t:'sel',label:'類型',opts:typeOpts.DU},{k:'bot',label:'底深<br>(m)'},{k:'gt',label:'γ<sub>t</sub><br>(tf/m³)'},{k:'N',label:'N 值'},{k:'su',label:'S<sub>u</sub><br>(tf/m²)',dis:L=>L.type==='D'},{k:'Vs',label:'實測 V<sub>s</sub><br>(m/s)'}],
+     hint:'有實測 V<sub>s</sub>（如懸垂式井測、MASW）時優先採用；N > 50 之岩盤層建議填實測或保守值。'},
+    {title:'設計資訊',fields:[{k:'pname',t:'text',label:'計畫名稱'},{k:'pno',t:'text',label:'計畫編號'},{k:'pdes',t:'text',label:'設計人員'},{k:'pdesc',t:'text',label:'設計說明'}]}],
+  calc(st){
+    const inp={taipei:st.taipei,layers:st.layers.map(L=>L2n(L,['bot','gt','N','su','Vs']))};
+    const r=siteClass(inp); if(!r.ok) return {err:r.err};
+    return {kpis:[['V<sub>S30</sub>',f(r.Vs30,1)+' m/s',r.cls,''],['地盤分類',r.cls.replace(/（.*/,''),r.cls.match(/（(.*)）/)[1]]],S:r.S,diag:'<p class="hint">分類界限：V<sub>S30</sub> ≥ 270 m/s 第一類、180～270 第二類、< 180 第三類。</p>'};
+  }});
+
+/* ================= 頁面：總覽 ================= */
+function overviewHTML(){
+  const order=[['SF','淺基礎承載力分析'],['ST','基礎沉陷量'],['PL','樁基礎承載力'],['EP','側向土壓力'],['BW','擋土壁貫入深度及隆起'],['UP','上舉及砂湧分析'],['BY','建物抗浮'],['LQ','土壤液化潛能'],['SC','工址地盤分類']];
+  return `<div style="grid-column:1/-1"><div class="card"><h2>建築地基調查報告分析項目總覽</h2>
+  <p class="hint" style="font-size:13px">依建築技術規則構造編第 64～66-1 條與建築物基礎構造設計規範 3.3.2「報告內容」：分析部分<b>一律</b>應有建議之地層參數、基礎型式與深度、<b>支承力</b>及<b>可能沉陷量</b>；其餘項目於<b>必要時</b>（視基地與工程條件）才需辦理。不是每個案子都要全部計算。</p>
+  <table class="grid" style="font-size:13.5px"><thead><tr><th style="width:150px">分析項目</th><th style="width:110px">需要性</th><th>何時需要</th><th style="width:300px">依據</th></tr></thead><tbody>
+  ${order.map(([id,t])=>{ const a=APPLIC[id]; return `<tr><td style="text-align:left"><a href="#" onclick="showTab('${id}');return false">${t}</a></td><td><span class="tag ${a[0].startsWith('一律')?'ok':'na'}">${a[0]}</span></td><td style="text-align:left">${a[1]}</td><td style="text-align:left">${a[2]}</td></tr>`; }).join('')}
+  <tr><td style="text-align:left">坡地穩定</td><td><span class="tag na">視條件</span></td><td style="text-align:left">位於坡地之基地，配合整地計畫辦理穩定性調查（本工具未含）。</td><td style="text-align:left">構造編 64 條第 5 項第 2 款；基規 3.1.4、8.4</td></tr>
+  <tr><td style="text-align:left">基地地質調查</td><td><span class="tag na">視條件</span></td><td style="text-align:left">基地全部或一部位於地質敏感區內（本工具未含）。</td><td style="text-align:left">構造編 66-1 條；地質法第 8 條；作業準則</td></tr>
+  </tbody></table>
+  <p class="hint">另依構造編 64 條：五層以上或供公眾使用建築物應進行地下探勘；調查點每基地 600 m² 或基礎面積 300 m² 一點，且不少於二點（65 條）。${APPLIC_NOTE}</p>
+  <p class="hint">地層表與地下水位為各分頁共用；點選上表項目可切換到該分頁。</p></div></div>`;
+}
+
 /* ---- 掛載 ---- */
+(()=>{ const m=document.createElement('main'); m.id='pageOV'; m.className='hide'; m.innerHTML=overviewHTML(); document.body.insertBefore(m, document.querySelector('script'));
+  const b=document.createElement('button'); b.id='tabOV'; b.textContent='總覽'; b.onclick=()=>showTab('OV'); const tabs=document.querySelector('.tabs'); tabs.insertBefore(b,tabs.firstChild);
+  document.querySelector('#pageSF .out').insertAdjacentHTML('afterbegin',applicHTML('SF')); document.querySelector('#pageUP .out').insertAdjacentHTML('afterbegin',applicHTML('UP')); })();
 Object.values(PAGES).forEach(P=>{ mountPage(P); setSt(P, JSON.parse(localStorage.getItem('geo'+P.id)||'null') || P.example()); });
 
 /* ---- 檔案 ---- */
 function saveFile(){ const data={app:'geo-calc',v:3,SF,UP,LAY}; Object.values(PAGES).forEach(P=>data[P.id]=getSt(P)); const b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b);
-  const cur= TAB==='SF'?SF: TAB==='UP'?UP: getSt(PAGES[TAB]); a.download=(cur.pname||'大地計算')+'.json'; a.click(); }
+  const cur= TAB==='SF'||TAB==='OV'?SF: TAB==='UP'?UP: getSt(PAGES[TAB]); a.download=(cur.pname||'大地計算')+'.json'; a.click(); }
 function openFile(inpEl){ const fl=inpEl.files[0]; if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(d.SF) SF=Object.assign(blankSF(),d.SF); if(d.UP) UP=Object.assign(blankUP(),d.UP);
   Object.values(PAGES).forEach(P=>{ if(d[P.id]) setSt(P,Object.assign(P.blank(),d[P.id])); }); LAY={layers:((d.LAY&&d.LAY.layers)||(d.SF&&d.SF.layers)||[BL()]).map(L=>Object.assign(BL(),L))}; initAll(); }catch(e){ alert('檔案格式錯誤'); } }; rd.readAsText(fl); inpEl.value=''; }
-function loadExample(){ let o; if(TAB==='SF') o=SF=exSF(); else if(TAB==='UP') o=UP=exUP(); else { o=PAGES[TAB].example(); setSt(PAGES[TAB],o); } LAY.layers=o.layers; syncDw(o[DW_KEYS[TAB]],''); initAll(); }
-function newFile(){ if(TAB==='SF') SF=blankSF(); else if(TAB==='UP') UP=blankUP(); else setSt(PAGES[TAB],PAGES[TAB].blank()); initAll(); }
+function loadExample(){ if(TAB==='OV') return; let o; if(TAB==='SF') o=SF=exSF(); else if(TAB==='UP') o=UP=exUP(); else { o=PAGES[TAB].example(); setSt(PAGES[TAB],o); } LAY.layers=o.layers; syncDw(o[DW_KEYS[TAB]],''); initAll(); }
+function newFile(){ if(TAB==='OV') return; if(TAB==='SF') SF=blankSF(); else if(TAB==='UP') UP=blankUP(); else setSt(PAGES[TAB],PAGES[TAB].blank()); initAll(); }
 function clearLayers(){ if(!confirm('清除五個分頁共用的地層表？')) return; LAY.layers=[BL()]; initAll(); }
 function initAll(){ window._inited=false; linkLayers(); bindSimple(); renderSFForm(); renderUPForm(); calcSF(); calcUP(); Object.values(PAGES).forEach(P=>{ bindPage(P); calcPage(P); }); window._inited=true; showTab(TAB); }
 syncDw(SF.Dw??'','');
