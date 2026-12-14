@@ -23,6 +23,10 @@
   #visit-stats b{color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.5px}
   #visit-stats .sep{width:1px;height:16px;background:var(--line);margin:0 10px}
   .lead{margin-bottom:16px!important}
+  .tool{display:flex;flex-direction:column;gap:8px}
+  .tool a.card{flex:1}
+  a.manual{align-self:flex-start;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);font-size:.9rem;text-decoration:none}
+  a.manual:hover{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -31,14 +35,20 @@
   <p class="lead">邊坡監測與地質調查常用的小工具，直接在瀏覽器執行，輸入的資料只留在你自己的電腦，不會上傳。</p>
   <div id="visit-stats" hidden>今日 <b id="vs-users">-</b> 人<span class="sep"></span>累計 <b id="vs-opens">-</b> 人</div>
   <div class="grid">
-    <a class="card" href="section-column.html">
-      <h2>地質剖面與柱狀圖</h2>
-      <p>匯入 DEM 與鑽孔地層表，產生地質剖面底圖與各孔地層柱狀圖，可輸出 PNG／SVG。</p>
-    </a>
-    <a class="card" href="geo-calc.html">
-      <h2>大地工程計算工具</h2>
-      <p>淺基礎承載力、上舉及砂湧、液化、樁基、建物抗浮、工址地盤分類等計算，附適用時機與法規依據。</p>
-    </a>
+    <div class="tool">
+      <a class="card" href="section-column.html">
+        <h2>地質剖面與柱狀圖</h2>
+        <p>匯入 DEM 與鑽孔地層表，產生地質剖面底圖與各孔地層柱狀圖，可輸出 PNG／SVG。</p>
+      </a>
+      <a class="manual" href="manual/section-column-manual.pdf" download="地質剖面與柱狀圖_使用說明書.pdf">📄 下載使用說明書（PDF）</a>
+    </div>
+    <div class="tool">
+      <a class="card" href="geo-calc.html">
+        <h2>大地工程計算工具</h2>
+        <p>淺基礎承載力、上舉及砂湧、液化、樁基、建物抗浮、工址地盤分類等計算，附適用時機與法規依據。</p>
+      </a>
+      <a class="manual" href="manual/geo-calc-manual.pdf" download="大地工程計算工具_使用說明書.pdf">📄 下載使用說明書（PDF）</a>
+    </div>
   </div>
 </main>
 <!-- feedback-btn:start -->
