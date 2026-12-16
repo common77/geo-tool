@@ -3,60 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>地質工具箱</title>
+<title>台灣地質工程線上工具箱 GeoKit TW｜地質圖、地質剖面、柱狀圖、承載力與液化計算</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🗺️%3C/text%3E%3C/svg%3E">
+<meta name="description" content="台灣地質工程線上工具箱（GeoKit TW）：免費線上地質圖與位態分析（赤平投影、玫瑰圖、邊坡運動學）、地質剖面與岩心柱狀圖、坵塊法坡度、淺基礎承載力、砂湧、土壤液化、樁基、地震係數計算，依台灣規範，資料只留在你的電腦。">
+<meta name="keywords" content="地質,地質工程,大地工程,地質剖面,柱狀圖,赤平投影,位態,承載力,土壤液化,坵塊法,地質技師,GeoKit TW">
+<meta name="author" content="蔡友翔（聯友地質技師事務所）">
+<meta property="og:title" content="台灣地質工程線上工具箱 GeoKit TW">
+<meta property="og:description" content="免費線上地質圖、地質剖面、柱狀圖與大地工程計算工具，依台灣規範。">
+<meta property="og:type" content="website">
 <style>
-  :root{--bg:#f6f5f1;--card:#fff;--ink:#1f2a2e;--sub:#5b6b70;--accent:#3d6b4f;--line:#e3e0d8}
-  @media (prefers-color-scheme: dark){:root{--bg:#161a1b;--card:#20262a;--ink:#e8ecec;--sub:#9aa8ab;--accent:#7fb592;--line:#2f383b}}
+  :root{--bg:#f3f1ec;--card:#fcfbf8;--ink:#1c1917;--sub:#78716c;--accent:#1f3d33;--line:#e3e0d8;--muted:#ebe8e1;--shadow:0 1px 2px rgba(28,25,23,.05),0 1px 3px rgba(28,25,23,.06)}
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
-  main{max-width:760px;margin:0 auto;padding:48px 20px 64px}
-  h1{font-size:1.8rem;margin:0 0 6px}
-  .lead{color:var(--sub);margin:0 0 32px}
-  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-  a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
-  a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
-  .card h2{font-size:1.15rem;margin:0 0 8px;color:var(--accent)}
-  .card p{margin:0;color:var(--sub);font-size:.95rem}
-  footer{margin-top:40px;font-size:.85rem;color:var(--sub)}
-  #visit-stats{display:inline-flex;align-items:center;gap:6px;margin:0 0 28px;padding:8px 18px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--sub);font-size:.95rem}
+  body{margin:0;font-family:"Inter","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  main{max-width:1040px;margin:0 auto;padding:56px 20px 64px}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--accent);background:#e7efe9;border:1px solid #cfe0d5;border-radius:999px;padding:3px 12px;margin-bottom:14px}
+  h1{font-size:2.1rem;line-height:1.25;margin:0 0 10px;letter-spacing:.3px}
+  h1 small{display:block;font-size:1rem;font-weight:500;color:var(--sub);letter-spacing:1px;margin-top:6px}
+  .lead{color:var(--sub);margin:0 0 18px;max-width:720px}
+  .by{font-size:.95rem;color:var(--sub);margin:0 0 26px}
+  .by a{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px solid #b9c9bf}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+  .tool{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;transition:border-color .15s,transform .15s,box-shadow .15s}
+  .tool:hover{border-color:#a8a29e;transform:translateY(-2px);box-shadow:0 6px 20px rgba(28,25,23,.08)}
+  a.card{display:block;flex:1;padding:22px 22px 14px;text-decoration:none;color:inherit}
+  .ic{width:40px;height:40px;border-radius:10px;background:var(--muted);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:12px}
+  .card h2{font-size:1.12rem;margin:0 0 6px}
+  .card p{margin:0;color:var(--sub);font-size:.93rem}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .tags span{font-size:12px;color:#44403c;background:var(--muted);border-radius:6px;padding:1px 8px}
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 22px 14px;border-top:1px solid var(--line)}
+  .foot .go{font-size:.9rem;font-weight:600;color:var(--accent);text-decoration:none}
+  a.manual{font-size:.86rem;color:var(--sub);text-decoration:none}
+  a.manual:hover{color:var(--accent)}
+  #visit-stats{display:inline-flex;align-items:center;gap:6px;margin:0 0 28px;padding:6px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--sub);font-size:.92rem;box-shadow:var(--shadow)}
   #visit-stats[hidden]{display:none}
-  #visit-stats b{color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.5px}
+  #visit-stats b{color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:1.02rem}
   #visit-stats .sep{width:1px;height:16px;background:var(--line);margin:0 10px}
-  .lead{margin-bottom:16px!important}
-  .tool{display:flex;flex-direction:column;gap:8px}
-  .tool a.card{flex:1}
-  a.manual{align-self:flex-start;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);font-size:.9rem;text-decoration:none}
-  a.manual:hover{border-color:var(--accent)}
+  .note{margin-top:28px;font-size:.9rem;color:var(--sub)}
+
+/* ---- 常見問題 ---- */
+.faq{max-width:920px;margin:0 auto}
+.faq .faqhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+.faq .faqhead h2{font-size:20px;margin:0;letter-spacing:-.01em}
+.faq .faqhead span{color:var(--mute);font-size:13px}
+.faq h4{font-size:12px;letter-spacing:.06em;color:var(--mute);margin:18px 0 6px;font-weight:600}
+.faq details{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:6px 0;overflow:hidden}
+.faq summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"+";flex:0 0 18px;height:18px;line-height:17px;text-align:center;border:1px solid var(--line);border-radius:5px;font-weight:500;color:var(--mute);margin-top:1px}
+.faq details[open] summary::before{content:"−";color:var(--ink)}
+.faq details[open] summary{border-bottom:1px solid var(--line)}
+.faq .ans{padding:10px 14px 12px 42px;line-height:1.75;font-size:14px}
+.faq .ans p{margin:0 0 6px}.faq .ans ul{margin:4px 0 6px;padding-left:20px}
+.faq .ans code{background:var(--muted);padding:1px 5px;border-radius:4px;font-size:12.5px}
+.faq .faqtools{display:flex;gap:8px;margin-left:auto}
+.faq .faqtools button{font-size:12px}
+@media print{.faq details{break-inside:avoid}}
+
+  :root{--mute:var(--sub);--ochre:#b8742a}
+  .sec{margin-top:56px}
+  .sh{margin-bottom:16px}.kick{display:block;font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--ochre);margin-bottom:6px}
+  .sh h2,.faq .faqhead h2{font-size:1.45rem;margin:0 0 6px;letter-spacing:-.01em}.sh p{margin:0;color:var(--sub)}
+  .flow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;overflow-x:auto}
+  .flow svg{display:block;width:100%;min-width:760px;height:auto;font-family:"Inter","Noto Sans TC","Microsoft JhengHei",sans-serif}
+  .flow .nd rect{fill:var(--bg);stroke:#d6d2c8;stroke-width:1}
+  .flow .nd.lk rect{fill:#fff;stroke:#a8a29e}
+  .flow a:hover .nd rect,.flow a:focus .nd rect{stroke:var(--accent);stroke-width:1.5}
+  .flow .t{font-size:15px;font-weight:700;fill:var(--ink)}.flow .s{font-size:12.5px;fill:var(--sub)}
+  .flow a .s{fill:var(--accent);font-weight:600}
+  .flow .ln{font-size:12px;font-weight:600;letter-spacing:.1em;fill:var(--sub)}
+  .flow .ar{stroke:#78716c;stroke-width:1.2;fill:none}.flow .ar2{stroke:#a8a29e;stroke-width:1;fill:none;stroke-dasharray:3 3}
+  .flow .ac{stroke:var(--ochre);stroke-width:1.6;fill:none;stroke-dasharray:5 4}.flow .al{font-size:12.5px;font-weight:600;fill:var(--ochre)}
+  .flow .s2{font-size:12px;fill:var(--sub)}
+  .faq .faqhead .kick{color:var(--ochre)}
+  .faq{max-width:none}.faq .faqhead{display:block}.faq .faqhead h2{display:block}
 </style>
 </head>
 <body>
 <main>
-  <h1>地質工具箱</h1>
-  <p class="lead">邊坡監測與地質調查常用的小工具，直接在瀏覽器執行，輸入的資料只留在你自己的電腦，不會上傳。</p>
+  <div class="badge">GeoKit TW</div>
+  <h1>台灣地質工程線上工具箱<small>GeoKit TW — Taiwan Geological &amp; Geotechnical Toolkit</small></h1>
+  <p class="lead">地質技師、大地工程師常用的地質圖、剖面、柱狀圖與基礎計算工具，依台灣規範設計。直接在瀏覽器執行，免安裝、免註冊，輸入的資料只留在你自己的電腦，不會上傳。</p>
+  <p class="by">作者：蔡友翔（<a href="https://www.lianyougeo.com/" target="_blank" rel="noopener">聯友地質技師事務所</a>）</p>
   <div id="visit-stats" hidden>今日 <b id="vs-users">-</b> 人<span class="sep"></span>累計 <b id="vs-opens">-</b> 人</div>
   <div class="grid">
     <div class="tool">
-      <a class="card" href="section-column.html">
-        <h2>地質剖面與柱狀圖</h2>
-        <p>匯入 DEM 與鑽孔地層表，產生地質剖面底圖與各孔地層柱狀圖，可輸出 PNG／SVG。</p>
+      <a class="card" href="geo-map.html">
+        <div class="ic">🧭</div>
+        <h2>地質圖與位態分析</h2>
+        <p>地礦中心五萬分之一地質圖底圖、FieldMove Clino 位態匯入，赤平投影、極點密度、玫瑰圖、邊坡運動學，並可用位態＋地形自動推定地層界線。</p>
+        <div class="tags"><span>赤平投影</span><span>邊坡運動學</span><span>V 字法</span><span>FieldMove</span></div>
       </a>
-      <a class="manual" href="manual/section-column-manual.pdf" download="地質剖面與柱狀圖_使用說明書.pdf">📄 下載使用說明書（PDF）</a>
+      <div class="foot"><a class="go" href="geo-map.html">開啟工具 →</a><a class="manual" href="manual/geo-map-manual.pdf" download="地質圖與位態分析_使用說明書.pdf">使用說明書 PDF</a></div>
+    </div>
+    <div class="tool">
+      <a class="card" href="section-column.html">
+        <div class="ic">⛰️</div>
+        <h2>地質剖面與柱狀圖</h2>
+        <p>匯入 DEM（內政部 20 m DTM）與鑽孔地層表，產生地質剖面底圖、1:100 岩心柱狀圖，含坵塊法坡度計算，輸出 PNG／SVG／Grapher。</p>
+        <div class="tags"><span>地質剖面</span><span>岩心柱狀圖</span><span>坵塊法</span><span>DEM</span></div>
+      </a>
+      <div class="foot"><a class="go" href="section-column.html">開啟工具 →</a><a class="manual" href="manual/section-column-manual.pdf" download="地質剖面與柱狀圖_使用說明書.pdf">使用說明書 PDF</a></div>
     </div>
     <div class="tool">
       <a class="card" href="geo-calc.html">
+        <div class="ic">🏗️</div>
         <h2>大地工程計算工具</h2>
-        <p>淺基礎承載力、上舉及砂湧、液化、樁基、建物抗浮、工址地盤分類等計算，附適用時機與法規依據。</p>
+        <p>淺基礎承載力、上舉及砂湧、擋土壁、土壤液化、樁基、建物抗浮、工址地盤分類與邊坡地震係數，附適用時機與法規依據。</p>
+        <div class="tags"><span>承載力</span><span>液化</span><span>砂湧</span><span>地震係數</span></div>
       </a>
-      <a class="manual" href="manual/geo-calc-manual.pdf" download="大地工程計算工具_使用說明書.pdf">📄 下載使用說明書（PDF）</a>
+      <div class="foot"><a class="go" href="geo-calc.html">開啟工具 →</a><a class="manual" href="manual/geo-calc-manual.pdf" download="大地工程計算工具_使用說明書.pdf">使用說明書 PDF</a></div>
     </div>
   </div>
+
+  <section class="sec">
+    <div class="sh"><span class="kick">工作流程</span><h2>三個工具怎麼接起來</h2><p>從野外量測到報告計算，各工具的輸出可以接著用。點方塊直接開啟。</p></div>
+    <div class="flow"><svg viewBox="0 0 960 300" role="img" aria-label="工具使用流程圖：野外位態量測到地質圖、赤平投影；鑽孔與地形到地質剖面、柱狀圖，再到大地工程計算"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9" fill="none" stroke="#78716c" stroke-width="1.4"/></marker><marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9" fill="none" stroke="#b8742a" stroke-width="1.6"/></marker></defs><text x="24" y="32" class="ln">01　地表地質調查</text><text x="24" y="172" class="ln">02　鑽探、剖面與設計</text><g class="nd"><rect x="24" y="48" width="272" height="68" rx="8"/><text x="40" y="77" class="t">野外位態量測</text><text x="40" y="99" class="s">FieldMove Clino CSV・Excel 貼上</text></g><a href="geo-map.html"><g class="nd lk"><rect x="344" y="48" width="272" height="68" rx="8"/><text x="360" y="77" class="t">地質圖・自動初稿</text><text x="360" y="99" class="s">🧭 地質圖與位態分析 →</text></g></a><a href="geo-map.html"><g class="nd lk"><rect x="664" y="48" width="272" height="68" rx="8"/><text x="680" y="77" class="t">赤平投影・邊坡運動學</text><text x="680" y="99" class="s">🧭 地質圖與位態分析 →</text></g></a><g class="nd"><rect x="24" y="188" width="272" height="68" rx="8"/><text x="40" y="217" class="t">鑽孔地層・地形 DEM</text><text x="40" y="239" class="s">鑽孔表・內政部 20 m DTM</text></g><a href="section-column.html"><g class="nd lk"><rect x="344" y="188" width="272" height="68" rx="8"/><text x="360" y="217" class="t">地質剖面・岩心柱狀圖</text><text x="360" y="239" class="s">⛰️ 地質剖面與柱狀圖 →</text></g></a><a href="geo-calc.html"><g class="nd lk"><rect x="664" y="188" width="272" height="68" rx="8"/><text x="680" y="217" class="t">承載力・液化・地震參數</text><text x="680" y="239" class="s">🏗️ 大地工程計算工具 →</text></g></a><line x1="296" y1="82" x2="340" y2="82" class="ar" marker-end="url(#ah)"/><line x1="616" y1="82" x2="660" y2="82" class="ar" marker-end="url(#ah)"/><line x1="296" y1="222" x2="340" y2="222" class="ar" marker-end="url(#ah)"/><line x1="616" y1="222" x2="660" y2="222" class="ar" marker-end="url(#ah)"/><path d="M480,116 L480,184" class="ac" marker-end="url(#aha)"/><text x="492" y="156" class="al">匯出位態（走向, 傾角）</text><path d="M160,256 L160,272 L800,272 L800,260" class="ar2" marker-end="url(#ah)"/><text x="480" y="291" class="s2" text-anchor="middle">依鑽孔資料研判地層參數與地下水位</text></svg></div>
+  </section>
+  <section class="sec" id="faq">
+    <div class="faq"><div class="faqhead"><span class="kick">常見問題</span><h2>使用前想知道的事</h2></div><h4>開始使用</h4><details><summary>要付費或註冊嗎？</summary><div class="ans"><p>不用。三個工具都免費、免安裝、免註冊，以 GNU GPL-3.0 授權開放原始碼。打開網頁就能用，也可以把網頁另存到電腦離線使用。</p></div></details><details><summary>我該從哪個工具開始？</summary><div class="ans"><p>野外量了位態要畫地質圖、做邊坡運動學：用「地質圖與位態分析」。手上有鑽孔資料要畫剖面或柱狀圖：用「地質剖面與柱狀圖」。要算承載力、液化、砂湧等：用「大地工程計算工具」。每個工具都有「載入範例」可以先看看。</p></div></details><details><summary>三個工具的資料可以互通嗎？</summary><div class="ans"><p>地質圖工具可匯出「走向, 傾角」位態，直接貼進剖面工具的地層位態表；剖面與柱狀圖共用同一份鑽孔地層表與圖例。座標一律 TWD97 TM2（EPSG:3826）。</p></div></details><details><summary>資料存在哪裡？會上傳嗎？</summary><div class="ans"><p>不會上傳。所有計算與繪圖都在你的瀏覽器裡完成。地質圖與計算工具會自動暫存在瀏覽器，剖面工具則要手動「儲存專案」；換電腦前請把專案 .json 存下來。</p></div></details><details><summary>發現錯誤或想要新功能？</summary><div class="ans"><p>按右下角「意見回饋」寄信，附上截圖或專案 JSON 最好。原始碼在 GitHub，也歡迎在上面回報。</p></div></details><h4>使用與資料</h4><details><summary>計算或繪圖結果可以直接放進報告嗎？</summary><div class="ans"><p>本工具是輔助判讀與試算，不是正式審查軟體。公式與係數雖經逐條對照規範與獨立驗算，仍可能因輸入錯誤、適用條件不符或規範改版而失準。</p><p>正式報告請由執業技師檢核輸入、確認適用條件並對結果負責。</p></div></details><details><summary>要連網嗎？哪些功能離線也能用？</summary><div class="ans"><p>計算、繪圖、匯出都在瀏覽器內完成，開啟後離線可用。需要連網的只有：線上底圖、地礦中心圖層、線上抓取地形、頁尾的計數器與意見回饋。</p></div></details><details><summary>建議用哪個瀏覽器？</summary><div class="ans"><p>建議用電腦版 Chrome 或 Edge 最新版。手機可以看，但表格輸入與拖曳編輯在大螢幕上比較順手。</p></div></details></div>
+  </section>
+  <p class="note">計算與繪圖結果僅供參考，正式設計與送審請依現行規範，並由專業技師核對。</p>
 </main>
 <!-- feedback-btn:start -->
 <footer id="gt-foot">
-  <p>地質工具箱以 <a href="https://github.com/common77/geo-tool/blob/main/LICENSE" target="_blank" rel="noopener">GNU GPL-3.0</a> 授權開放使用。原始碼與問題回報：<a href="https://github.com/common77/geo-tool" target="_blank" rel="noopener">github.com/common77/geo-tool</a>。</p>
+  <p>台灣地質工程線上工具箱 GeoKit TW 以 <a href="https://github.com/common77/geo-tool/blob/main/LICENSE" target="_blank" rel="noopener">GNU GPL-3.0</a> 授權開放使用。原始碼與問題回報：<a href="https://github.com/common77/geo-tool" target="_blank" rel="noopener">github.com/common77/geo-tool</a>。</p>
   <p>使用人數由 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 計數服務統計，只記錄次數，不蒐集個人資料。</p>
-  <p class="gt-ver">地質工具箱 版本 2026-12-14</p>
-  <p>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。<br>作者:蔡友翔 問題或建議歡迎來信：<a href="mailto:geology09023@gmail.com">geology09023@gmail.com</a></p>
+  <p class="gt-ver">GeoKit TW 版本 2026-12-15｜作者：蔡友翔（<a href="https://www.lianyougeo.com/" target="_blank" rel="noopener">聯友地質技師事務所</a>）</p>
+  <p>計算結果僅供參考，正式設計請依現行規範並由專業技師核對。<br>問題或建議歡迎來信：<a href="mailto:geology09023@gmail.com">geology09023@gmail.com</a></p>
 </footer>
 <style>
 #gt-foot{clear:both;max-width:1200px;margin:32px auto 0;padding:16px 20px 72px;border-top:1px solid #e3e0d8;color:#5b6b70;font:13px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
